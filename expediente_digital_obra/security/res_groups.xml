@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Rol "Estimaciones" de la matriz de accesos (sección 4): no existía ningún grupo para este perfil -->
+    <record id="module_category_expediente_digital" model="ir.module.category">
+        <field name="name">Expediente Digital de Obra</field>
+        <field name="sequence">60</field>
+    </record>
+    <record id="group_expediente_estimaciones" model="res.groups">
+        <field name="name">Estimaciones</field>
+        <field name="category_id" ref="module_category_expediente_digital"/>
+        <field name="implied_ids" eval="[(4, ref('documents.group_documents_user'))]"/>
+        <field name="comment">Perfil Estimaciones de la matriz de accesos del expediente digital de obra (T0136).</field>
+    </record>
+</odoo>

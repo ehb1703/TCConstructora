@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Respaldo de la sincronización de permisos (sección 4): además de sincronizar al cambiar grupos o usuarios,
+         una vez al día se reaplica la matriz a todas las subcarpetas del expediente. -->
+    <record id="cron_sincronizar_permisos" model="ir.cron">
+        <field name="name">Expediente Digital de Obra: sincronizar permisos por rol</field>
+        <field name="model_id" ref="model_expediente_digital"/>
+        <field name="state">code</field>
+        <field name="code">model.sincronizar_permisos()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>
