@@ -93,6 +93,25 @@ class CrmLeadCatalogo(models.Model):
             for linea in lead.input_ids.filtered(lambda l: l.conciliacion == 'sugerido'):
                 linea.action_confirmar_sugerencia()
 
+    def action_generar_basicos(self):
+        count = len(self.basico_ids.filtered(lambda u: not u.combo_ex))
+        if count == 0:
+            raise ValidationError('Los basicos fueron generados correctamente, favor de continuar con la generación de las tarjetas de conceptos')
+        else:
+            self.env.cr.execute('SELECT cbr.COL1, cbr.COL2 FROM crm_basico_line cbr WHERE cbr.LEAD_ID = ' + str(self.id) + ''' AND cbr.COMBO_EX IS FALSE 
+                AND NOT EXISTS(SELECT * FROM crm_basico_relacion cbr2 WHERE cbr.COL1 = cbr2.COL1 AND cbr.LEAD_ID = cbr2.LEAD_ID) 
+                AND NOT EXISTS(SELECT * FROM product_template pt WHERE pt.DEFAULT_CODE = cbr.COL1) 
+                AND NOT EXISTS(SELECT * FROM catalogo_equivalencia ce WHERE ce.CODIGO_EXTERNO = cbr.COL1 AND ce.LEAD_ID = ''' + str(self.id) + 
+                ') GROUP BY 1, 2 ORDER BY 1')
+            ex_basicos = self.env.cr.dictfetchall()
+            mensaje = ''
+            for x in ex_basicos:
+                mensaje += x['col1'] + ' - ' + x['col2'] + '\n'
+            if mensaje != '':
+                raise ValidationError('Faltan de cargar los siguientes insumos de basicos: %s' % mensaje)
+            self.env.cr.execute('SELECT generar_basicos(' + str(self.id) + ', ' + str(self.env.user.id) + ')')
+            basicos = self.env.cr.dictfetchall()
+
 
 class CrmInputLineCatalogo(models.Model):
     _inherit = 'crm.input.line'

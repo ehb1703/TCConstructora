@@ -161,6 +161,7 @@ class GestionObraPresupuesto(models.Model):
 class GestionObraPartida(models.Model):
     _name = 'gestion.obra.partida'
     _description = 'Partida Presupuestal e Insumos'
+    _rec_name = 'budget_id'
     _order = 'presupuesto_id, sequence, id'
 
     @api.depends('presupuesto_id')
@@ -215,6 +216,11 @@ class GestionObraPartida(models.Model):
         for line in self:
             if line.cantidad_base < 0 or line.precio_unitario_base < 0:
                 raise ValidationError(_('La cantidad y el precio unitario base no pueden ser negativos (partida %s).', line.name))
+
+    @api.depends('budget_id', 'concept_id', 'product_id')
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = f'{rec.budget_id} / {rec.concept_id} / {product_id}'
 
     def _congelada(self):
         return not self.env.context.get('gestion_obras_sistema') and any(p.presupuesto_id.state == 'approved' for p in self)

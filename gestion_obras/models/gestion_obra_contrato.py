@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import html_escape
+from markupsafe import Markup
 from .seguridad import NIVEL_2, NIVEL_3, exigir_nivel
 
 
@@ -91,8 +93,18 @@ class GestionObraContrato(models.Model):
             raise UserError(_('Solo se pueden eliminar contratos en Borrador o Cancelados.'))
         return super().unlink()
 
+    def _post_html(self, title, old_stage=None, new_stage=None):
+        parts = [f'<p>{html_escape(title)}</p>']
+        if old_stage or new_stage:
+            parts.append(
+                f'<p>{html_escape(_('De'))} <b>{html_escape((old_stage and old_stage.name) or '-')}</b> '
+                f'{html_escape(_('a'))} <b>{html_escape((new_stage and new_stage.name) or '-')}</b>.</p>')
+        body = '<div>' + ''.join(parts) + '</div>'
+        self.message_post(body=Markup(body), message_type='comment', subtype_xmlid='mail.mt_note')
+
     def action_solicitar_aprobacion(self):
         for rec in self:
+            emails = set()
             if rec.state != 'draft':
                 raise UserError(_('Solo se puede solicitar el Vo.Bo. de un contrato en Borrador.'))
 
