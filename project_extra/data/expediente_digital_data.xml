@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<data noupdate="1">
+    <!-- T0136. Sección 2: espacio raíz del expediente. Lo pueden recorrer todos los usuarios internos; el contenido de cada
+         subcarpeta se protege con la matriz de la sección 4. Lo crea y lo posee el sistema (OdooBot). -->
+    <record id="carpeta_expedientes" model="documents.document">
+        <field name="name">Expedientes Digitales de Obra</field>
+        <field name="type">folder</field>
+        <field name="access_internal">view</field>
+        <field name="access_via_link">none</field>
+        <field name="owner_id" ref="base.user_root"/>
+        <field name="expediente_tipo">raiz</field>
+    </record>
+
+    <!-- Sección 3: matriz de categorías y etiquetas. Odoo 18 no tiene categorías de etiquetas: se usa la convención
+         "Categoría > Etiqueta" que ya usa el sistema (p. ej. "Producto > Nuevo"). -->
+    <record id="tag_fase_borrador" model="documents.tag">
+        <field name="name">Fase Documental &gt; Borrador</field>
+        <field name="tooltip">Fase Documental: Indica el ciclo de vida y validez legal del archivo.</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="tag_fase_en_revision" model="documents.tag">
+        <field name="name">Fase Documental &gt; En Revisión</field>
+        <field name="tooltip">Fase Documental: Indica el ciclo de vida y validez legal del archivo.</field>
+        <field name="sequence">11</field>
+    </record>
+    <record id="tag_fase_aprobado_por_supervision" model="documents.tag">
+        <field name="name">Fase Documental &gt; Aprobado por Supervisión</field>
+        <field name="tooltip">Fase Documental: Indica el ciclo de vida y validez legal del archivo.</field>
+        <field name="sequence">12</field>
+    </record>
+    <record id="tag_fase_rechazado" model="documents.tag">
+        <field name="name">Fase Documental &gt; Rechazado</field>
+        <field name="tooltip">Fase Documental: Indica el ciclo de vida y validez legal del archivo.</field>
+        <field name="sequence">13</field>
+    </record>
+    <record id="tag_insumo_ordinario" model="documents.tag">
+        <field name="name">Tipo de Insumo &gt; Ordinario</field>
+        <field name="tooltip">Tipo de Insumo: Clasifica la naturaleza del costo o insumo al que refiere el soporte.</field>
+        <field name="sequence">14</field>
+    </record>
+    <record id="tag_insumo_extraordinario" model="documents.tag">
+        <field name="name">Tipo de Insumo &gt; Extraordinario</field>
+        <field name="tooltip">Tipo de Insumo: Clasifica la naturaleza del costo o insumo al que refiere el soporte.</field>
+        <field name="sequence">15</field>
+    </record>
+    <record id="tag_insumo_maquinaria" model="documents.tag">
+        <field name="name">Tipo de Insumo &gt; Maquinaria</field>
+        <field name="tooltip">Tipo de Insumo: Clasifica la naturaleza del costo o insumo al que refiere el soporte.</field>
+        <field name="sequence">16</field>
+    </record>
+    <record id="tag_insumo_mano_de_obra" model="documents.tag">
+        <field name="name">Tipo de Insumo &gt; Mano de Obra</field>
+        <field name="tooltip">Tipo de Insumo: Clasifica la naturaleza del costo o insumo al que refiere el soporte.</field>
+        <field name="sequence">17</field>
+    </record>
+    <record id="tag_hito_anticipo" model="documents.tag">
+        <field name="name">Hito / Estimación &gt; Anticipo</field>
+        <field name="tooltip">Hito / Estimación: Asocia el documento con el periodo de cobro correspondiente.</field>
+        <field name="sequence">18</field>
+    </record>
+    <record id="tag_hito_estimacion_01" model="documents.tag">
+        <field name="name">Hito / Estimación &gt; Estimación 01</field>
+        <field name="tooltip">Hito / Estimación: Asocia el documento con el periodo de cobro correspondiente.</field>
+        <field name="sequence">19</field>
+    </record>
+    <record id="tag_hito_estimacion_02" model="documents.tag">
+        <field name="name">Hito / Estimación &gt; Estimación 02</field>
+        <field name="tooltip">Hito / Estimación: Asocia el documento con el periodo de cobro correspondiente.</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="tag_hito_finiquito" model="documents.tag">
+        <field name="name">Hito / Estimación &gt; Finiquito</field>
+        <field name="tooltip">Hito / Estimación: Asocia el documento con el periodo de cobro correspondiente.</field>
+        <field name="sequence">21</field>
+    </record>
+    <record id="tag_fiscal_vigente" model="documents.tag">
+        <field name="name">Estatus Fiscal / Legal &gt; Vigente</field>
+        <field name="tooltip">Estatus Fiscal / Legal: Facilita la fiscalización y control de vigencias (fianzas y REPSE).</field>
+        <field name="sequence">22</field>
+    </record>
+    <record id="tag_fiscal_vencido" model="documents.tag">
+        <field name="name">Estatus Fiscal / Legal &gt; Vencido</field>
+        <field name="tooltip">Estatus Fiscal / Legal: Facilita la fiscalización y control de vigencias (fianzas y REPSE).</field>
+        <field name="sequence">23</field>
+    </record>
+    <record id="tag_fiscal_revisado_por_auditoria" model="documents.tag">
+        <field name="name">Estatus Fiscal / Legal &gt; Revisado por Auditoría</field>
+        <field name="tooltip">Estatus Fiscal / Legal: Facilita la fiscalización y control de vigencias (fianzas y REPSE).</field>
+        <field name="sequence">24</field>
+    </record>
+    <record id="tag_fiscal_pendiente_firma" model="documents.tag">
+        <field name="name">Estatus Fiscal / Legal &gt; Pendiente Firma</field>
+        <field name="tooltip">Estatus Fiscal / Legal: Facilita la fiscalización y control de vigencias (fianzas y REPSE).</field>
+        <field name="sequence">25</field>
+    </record>
+</data>
+</odoo>
