@@ -123,7 +123,8 @@ class requisitionMaterials(models.Model):
                 iva = self.env['account.tax'].search([('name','=','16%'),('type_tax_use','=','purchase')])
                 type = 'consu'
 
-            concepto = self.env['product.template'].create({'categ_id':cat.id, 'uom_id':self.uom_id.id, 'uom_po_id':self.uom_id.id, 
+            # el producto lo crea el sistema: con valoración automática, fijar el costo exige permisos contables que Costos no tiene
+            concepto = self.env['product.template'].sudo().create({'categ_id':cat.id, 'uom_id':self.uom_id.id, 'uom_po_id':self.uom_id.id, 
                 'type':type, 'default_code':self.codigo, 'name':self.description, 'purchase_ok':purchase, 'sale_ok':sale, 'list_price':self.price, 
                 'standard_price':self.price, 'supplier_taxes_id':[(6, 0, iva.ids)], 'active':True,})
 

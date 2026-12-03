@@ -81,7 +81,7 @@ class GestionObraPresupuesto(models.Model):
         lineas = self.env['purchase.order.line'].sudo().search([('order_id.state', 'in', ('purchase', 'done')), ('analytic_distribution', '!=', False)])
         contratos = self.env['gestion.obra.contrato'].sudo().search([('obra_id', 'in', self.obra_id.ids), ('state', 'in', ('active', 'done'))])
         for rec in self:
-            cuenta = str(rec.obra_id.id)
+            cuenta = str(rec.analytic_id.id)   # las llaves de la distribución analítica son ids de cuenta, no de obra
             total = 0.0
             for linea in lineas:
                 # las llaves de la distribución pueden combinar cuentas de varios planes ("12,34")
@@ -215,12 +215,12 @@ class GestionObraPartida(models.Model):
     def _check_base(self):
         for line in self:
             if line.cantidad_base < 0 or line.precio_unitario_base < 0:
-                raise ValidationError(_('La cantidad y el precio unitario base no pueden ser negativos (partida %s).', line.name))
+                raise ValidationError(_('La cantidad y el precio unitario base no pueden ser negativos (partida %s).', line.display_name))
 
     @api.depends('budget_id', 'concept_id', 'product_id')
     def _compute_display_name(self):
         for rec in self:
-            rec.display_name = f'{rec.budget_id} / {rec.concept_id} / {product_id}'
+            rec.display_name = ' / '.join(r.display_name for r in (rec.budget_id, rec.concept_id, rec.product_id) if r) or _('Partida nueva')
 
     def _congelada(self):
         return not self.env.context.get('gestion_obras_sistema') and any(p.presupuesto_id.state == 'approved' for p in self)
