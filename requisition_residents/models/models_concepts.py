@@ -47,8 +47,13 @@ class requisitionMaterials(models.Model):
         """if self.env.user.login == 'admin':
             return super()._search(domain, offset=offset, limit=limit, order=order)"""
 
-        if self.env.user.has_group('requisition_residents.group_requisition_capture'):
-            domain = [('create_uid', '=', self.env.user.id)]
+        # El residente solo ve los conceptos que capturó. Quien los revisa o aprueba (Encargado, Costos, Administrador) ve todos aunque
+        # también tenga Captura (atorres, el usuario real de Costos, la tiene); el filtro se suma a la búsqueda en lugar de reemplazarla.
+        user = self.env.user
+        revisa = any(user.has_group(g) for g in ('requisition_residents.group_requisition_admin', 'requisition_residents.group_encargado',
+                                                  'requisition_residents.group_costos'))
+        if not revisa and user.has_group('requisition_residents.group_requisition_capture'):
+            domain = list(domain) + [('create_uid', '=', user.id)]
 
         return super()._search(domain, offset=offset, limit=limit, order=order)
         
