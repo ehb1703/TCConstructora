@@ -3,6 +3,8 @@
 # Jerarquía: Expedientes Digitales de Obra > Bloque (project.blocks = "Proyecto Global" del documento) > Contrato (la carpeta de
 # documentos que ya tiene cada proyecto = "Frente / Bloque / Contrato") > 7 subcarpetas estandarizadas.
 # Trazabilidad: gestion_obras agrega la regla 1 de archivado (requisición extraordinaria de T0135) heredando ir.attachment.
+from collections import defaultdict
+
 from markupsafe import Markup
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
@@ -127,14 +129,20 @@ class ExpedienteDigital(models.AbstractModel):
         carpetas = (carpetas or self._documentos().search([('expediente_tipo', '=', 'subcarpeta')])).sudo()
         roles = self.roles_por_persona()
         sistema = self.env.ref('base.user_root').partner_id
+        # Las carpetas que requieren el mismo cambio se actualizan juntas: Documentos aplica el cambio a todas (y a su contenido) en una
+        # sola instrucción SQL. Una por una, con 609 subcarpetas, guardar un usuario con rol tardaba ~100 s (medido 3-dic-2026).
+        deseado_por_codigo = {codigo: {p.id: self.permiso(codigo, r) for p, r in roles.items()} for codigo, __ in SUBCARPETAS}
+        lotes = defaultdict(lambda: self.env['documents.document'].sudo())
         for carpeta in carpetas.filtered(lambda c: c.expediente_subcarpeta and c.active):
-            deseado = {p.id: self.permiso(carpeta.expediente_subcarpeta, r) for p, r in roles.items()}
+            deseado = deseado_por_codigo[carpeta.expediente_subcarpeta]
             actuales = {a.partner_id.id: a.role for a in carpeta.access_ids}
             cambios = {pid: (rol or False, None) for pid, rol in deseado.items() if (rol or False) != (actuales.get(pid) or False)}
             cambios.update({pid: (False, None) for pid in actuales if pid not in deseado and pid != sistema.id})
             if cambios or carpeta.access_internal != 'none' or carpeta.access_via_link != 'none':
-                carpeta.with_context(expediente_estructura=True).action_update_access_rights(
-                    access_internal='none', access_via_link='none', partners=cambios or None)
+                lotes[tuple(sorted(cambios.items()))] |= carpeta
+        for cambios, lote in lotes.items():
+            lote.with_context(expediente_estructura=True).action_update_access_rights(
+                access_internal='none', access_via_link='none', partners=dict(cambios) or None)
         return True
 
     # ------------------------------------------------------------------ archivado automático (sección 5)
