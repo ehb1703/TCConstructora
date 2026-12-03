@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- T0136: acceso directo del proyecto (contrato) a su expediente digital -->
+    <record id="view_project_form_expediente_digital" model="ir.ui.view">
+        <field name="name">project.project.form.expediente.digital</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_expediente_digital" type="object" class="oe_stat_button" icon="fa-folder-open"
+                        string="Expediente digital" invisible="not account_id" groups="documents.group_documents_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

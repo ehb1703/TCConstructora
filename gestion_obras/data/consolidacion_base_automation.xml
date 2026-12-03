@@ -20,15 +20,15 @@
         <field name="code">
 for rec in records:
     # 1. Validar vinculación obligatoria de Proyecto y Frente/Contrato
-    if not rec.x_proyecto_id:
+    if not rec.proyecto_global_id:
         raise UserError("Es obligatorio seleccionar el 'Proyecto Global' para registrar la requisición.")
 
-    if not rec.x_frente_id:
+    if not rec.frente_id:
         raise UserError("Es obligatorio asignar el 'Bloque / Frente / Contrato' de destino.")
 
     # 2. Validar motivo obligatorio para insumos extraordinarios
-    if rec.x_tipo_requerimiento == 'extraordinario':
-        if not rec.x_motivo_extraordinario or len(rec.x_motivo_extraordinario.strip()) &lt; 15:
+    if rec.tipo_requerimiento == 'extraordinario':
+        if not rec.motivo_extraordinario or len(rec.motivo_extraordinario.strip()) &lt; 15:
             raise UserError(
                 "Para requerimientos extraordinarios, es obligatorio proporcionar una justificación detallada "
                 "en el campo 'Motivo Extraordinario' (mínimo 15 caracteres)."
@@ -57,7 +57,7 @@ for order in records:
 
     for line in order.order_line:
         # Obtener el precio tope autorizado del insumo en la cuenta analítica o catálogo base
-        precio_limite = line.product_id.x_precio_limite_frente or line.product_id.standard_price
+        precio_limite = line.product_id.precio_limite_frente or line.product_id.standard_price
 
         if line.price_unit &gt; precio_limite and not is_cost_manager:
             raise UserError(
@@ -85,7 +85,7 @@ for order in records:
         <field name="state">code</field>
         <field name="code">
 for rec in records:
-    if rec.x_tipo_requerimiento == 'extraordinario':
+    if rec.tipo_requerimiento == 'extraordinario':
         # Verificar si existen archivos adjuntos en el registro
         adjuntos = env['ir.attachment'].search([
             ('res_model', '=', rec._name),
@@ -93,7 +93,7 @@ for rec in records:
         ])
 
         # Exigir vínculo con Orden de Cambio o al menos un documento adjunto
-        if not rec.x_orden_cambio_id and not adjuntos:
+        if not rec.orden_cambio_id and not adjuntos:
             raise UserError(
                 f"No se puede autorizar la requisición extraordinaria '{rec.name}'.\n\n"
                 f"Es obligatorio vincular un folio de Orden de Cambio o adjuntar el Dictamen Técnico firmado."
@@ -169,7 +169,7 @@ for order in records:
         )
 
         # Bloquear confirmación si no cuenta con la casilla de validación ejecutiva
-        if not order.x_aprobado_direccion and not env.user.has_group('base.group_system'):
+        if not order.aprobado_direccion and not env.user.has_group('base.group_system'):
             raise UserError(
                 f"La Orden de Compra '{order.name}' por un monto de ${order.amount_total:,.2f} MXN "
                 f"requiere la aprobación formal del perfil Dirección antes de emitirse al proveedor."

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 <data noupdate="1">
-    <!-- Sección 2: espacio raíz del expediente. Lo pueden recorrer todos los usuarios internos; el contenido de cada
+    <!-- T0136. Sección 2: espacio raíz del expediente. Lo pueden recorrer todos los usuarios internos; el contenido de cada
          subcarpeta se protege con la matriz de la sección 4. Lo crea y lo posee el sistema (OdooBot). -->
     <record id="carpeta_expedientes" model="documents.document">
         <field name="name">Expedientes Digitales de Obra</field>
@@ -9,7 +9,7 @@
         <field name="access_internal">view</field>
         <field name="access_via_link">none</field>
         <field name="owner_id" ref="base.user_root"/>
-        <field name="x_expediente_tipo">raiz</field>
+        <field name="expediente_tipo">raiz</field>
     </record>
 
     <!-- Sección 3: matriz de categorías y etiquetas. Odoo 18 no tiene categorías de etiquetas: se usa la convención

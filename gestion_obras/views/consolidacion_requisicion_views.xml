@@ -25,23 +25,23 @@
                 <attribute name="readonly">state != 'draft'</attribute>
             </xpath>
             <xpath expr="//field[@name='project_id']" position="after">
-                <field name="x_tipo_requerimiento" readonly="1" widget="badge" decoration-warning="x_tipo_requerimiento == 'extraordinario'"/>
-                <field name="x_orden_cambio_id" invisible="x_tipo_requerimiento != 'extraordinario'" readonly="state == 'sent_purchase'"
+                <field name="tipo_requerimiento" readonly="1" widget="badge" decoration-warning="tipo_requerimiento == 'extraordinario'"/>
+                <field name="orden_cambio_id" invisible="tipo_requerimiento != 'extraordinario'" readonly="state == 'sent_purchase'"
                        groups="requisition_residents.group_costos,gestion_obras.group_tc_budget_control" options="{'no_create': True}"/>
             </xpath>
             <xpath expr="//field[@name='line_ids']" position="attributes">
                 <attribute name="readonly">state != 'draft'</attribute>
             </xpath>
             <xpath expr="//field[@name='line_ids']/list/field[@name='product_qty']" position="after">
-                <field name="x_frente_id" required="1" readonly="parent.state != 'draft'" options="{'no_create': True}"/>
-                <field name="x_tipo_requerimiento" readonly="parent.state != 'draft'"/>
-                <field name="x_motivo_tipo" required="x_tipo_requerimiento == 'extraordinario'"
-                       readonly="parent.state != 'draft' or x_tipo_requerimiento != 'extraordinario'"/>
-                <field name="x_motivo_extraordinario" required="x_tipo_requerimiento == 'extraordinario'" force_save="1"
-                       readonly="parent.state != 'draft' or x_motivo_tipo != 'otro'"/>
+                <field name="frente_id" required="1" readonly="parent.state != 'draft'" options="{'no_create': True}"/>
+                <field name="tipo_requerimiento" readonly="parent.state != 'draft'"/>
+                <field name="motivo_tipo" required="tipo_requerimiento == 'extraordinario'"
+                       readonly="parent.state != 'draft' or tipo_requerimiento != 'extraordinario'"/>
+                <field name="motivo_extraordinario" required="tipo_requerimiento == 'extraordinario'" force_save="1"
+                       readonly="parent.state != 'draft' or motivo_tipo != 'otro'"/>
             </xpath>
             <xpath expr="//field[@name='oc_ids']" position="replace">
-                <field name="x_orden_ids" widget="many2many" readonly="1">
+                <field name="orden_compra_ids" widget="many2many" readonly="1">
                     <list string="Órdenes de compra" create="0" delete="0" edit="0">
                         <field name="name"/>
                         <field name="partner_id"/>

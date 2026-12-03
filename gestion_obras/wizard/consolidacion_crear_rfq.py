@@ -35,33 +35,33 @@ class CrearRfqConsolidadaWizard(models.TransientModel):
                 for g in wiz._agrupar().values())
             wiz.resumen = Markup('<p><b>%s</b> · %s requisición(es)</p><table class="table table-sm"><thead><tr><th>%s</th><th>%s</th>'
                                  '<th class="text-end">%s</th></tr></thead><tbody>%s</tbody></table>') % (
-                ', '.join(wiz.linea_ids.mapped('x_proyecto_id.display_name')) or '-', len(wiz.linea_ids.mapped('req_id')),
+                ', '.join(wiz.linea_ids.mapped('proyecto_global_id.display_name')) or '-', len(wiz.linea_ids.mapped('req_id')),
                 _('Insumo'), _('Frente / Contrato'), _('Cantidad'), filas)
 
     def _agrupar(self):
         """Una línea de cotización por insumo, frente y tipo de requerimiento, con la suma de lo solicitado."""
         grupos = OrderedDict()
-        for linea in self.linea_ids.sorted(lambda l: (l.product_id.id, l.x_frente_id.id, l.id)):
-            llave = (linea.product_id.id, linea.x_frente_id.id, linea.x_tipo_requerimiento)
-            g = grupos.setdefault(llave, {'producto': linea.product_id, 'frente': linea.x_frente_id, 'tipo': linea.x_tipo_requerimiento,
+        for linea in self.linea_ids.sorted(lambda l: (l.product_id.id, l.frente_id.id, l.id)):
+            llave = (linea.product_id.id, linea.frente_id.id, linea.tipo_requerimiento)
+            g = grupos.setdefault(llave, {'producto': linea.product_id, 'frente': linea.frente_id, 'tipo': linea.tipo_requerimiento,
                                           'cantidad': 0.0, 'lineas': self.env['requisition.materials.line'], 'motivos': []})
             g['cantidad'] += linea.product_qty
             g['lineas'] |= linea
-            if linea.x_motivo_extraordinario and linea.x_motivo_extraordinario not in g['motivos']:
-                g['motivos'].append(linea.x_motivo_extraordinario)
+            if linea.motivo_extraordinario and linea.motivo_extraordinario not in g['motivos']:
+                g['motivos'].append(linea.motivo_extraordinario)
         return grupos
 
     def _validar(self):
         lineas = self.linea_ids
         if not lineas:
             raise UserError(_('Seleccione los insumos a cotizar.'))
-        no_pendientes = lineas.filtered(lambda l: not l.x_pendiente_cotizar)
+        no_pendientes = lineas.filtered(lambda l: not l.pendiente_cotizar)
         if no_pendientes:
             raise UserError(_('Solo se cotizan insumos de requisiciones Enviadas a Compras que aún no tienen cotización: %s.')
                             % ', '.join(sorted(set(no_pendientes.mapped('req_id.name')))))
-        if len(lineas.mapped('x_proyecto_id')) != 1:
+        if len(lineas.mapped('proyecto_global_id')) != 1:
             raise UserError(_('La consolidación se hace por Proyecto Global: seleccione insumos de un solo proyecto.'))
-        sin_frente = lineas.filtered(lambda l: not l.x_frente_id)
+        sin_frente = lineas.filtered(lambda l: not l.frente_id)
         if sin_frente:
             raise UserError(_('Asigne el Bloque / Frente / Contrato a: %s.') % ', '.join(sin_frente.mapped('product_id.display_name')))
 
@@ -76,7 +76,7 @@ class CrearRfqConsolidadaWizard(models.TransientModel):
     def action_generar(self):
         self.ensure_one()
         self._validar()
-        obra = self.linea_ids.mapped('x_proyecto_id')
+        obra = self.linea_ids.mapped('proyecto_global_id')
         requisiciones = self.linea_ids.mapped('req_id')
         empresa = self.env.user.company_id
         grupos = self._agrupar()
@@ -90,15 +90,15 @@ class CrearRfqConsolidadaWizard(models.TransientModel):
                 lineas_oc.append((0, 0, {
                     'product_id': g['producto'].id, 'name': g['producto'].display_name, 'product_qty': g['cantidad'],
                     'product_uom': g['producto'].uom_po_id.id or g['producto'].uom_id.id, 'price_unit': 0.0, 'taxes_id': fpos.map_tax(impuestos),
-                    'x_frente_id': g['frente'].id, 'x_tipo_requerimiento': g['tipo'],
-                    'x_motivo_extraordinario': '\n'.join(g['motivos']) or False,
+                    'frente_id': g['frente'].id, 'tipo_requerimiento': g['tipo'],
+                    'motivo_extraordinario': '\n'.join(g['motivos']) or False,
                     'analytic_distribution': self._distribucion(obra, g['frente'])}))
             orden = self.env['purchase.order'].create({
                 'partner_id': proveedor.id, 'company_id': empresa.id, 'currency_id': empresa.currency_id.id, 'user_id': self.env.uid,
                 'origin': _('Consolidado - %s') % ', '.join(requisiciones.mapped('name')), 'type_purchase': 'mat',
                 'project_id': obra.id, 'materials_id': requisiciones.id if len(requisiciones) == 1 else False, 'order_line': lineas_oc})
             for linea_oc, g in zip(orden.order_line, grupos.values()):
-                linea_oc.sudo().x_requisicion_line_ids = [(6, 0, g['lineas'].ids)]
+                linea_oc.sudo().requisicion_line_ids = [(6, 0, g['lineas'].ids)]
             ordenes |= orden
         for req in requisiciones.sudo():
             # nota automática en la requisición; el comprador solo tiene lectura de las requisiciones

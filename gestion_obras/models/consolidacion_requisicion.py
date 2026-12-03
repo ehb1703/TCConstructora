@@ -19,24 +19,24 @@ class RequisitionMaterials(models.Model):
     state = fields.Selection(selection=[('draft', 'Borrador'), ('in_approval', 'En Autorización'), ('approved', 'Autorizado'),
                                         ('sent_purchase', 'Enviado a Compras')], string='Estatus', default='draft', tracking=True)
     # Catálogo de campos: Proyecto Global (encabezado). Es la misma obra de la requisición.
-    x_proyecto_id = fields.Many2one('project.project', string='Proyecto Global', related='project_id', store=True, readonly=False,
+    proyecto_global_id = fields.Many2one('project.project', string='Proyecto Global', related='project_id', store=True, readonly=False,
         help='Identifica la obra o desarrollo general que agrupa frentes o contratos independientes.')
     # Regla 3: la requisición es extraordinaria si alguna de sus líneas lo es
-    x_tipo_requerimiento = fields.Selection(TIPOS_REQUERIMIENTO, string='Tipo de Requerimiento', compute='_compute_x_tipo_requerimiento',
+    tipo_requerimiento = fields.Selection(TIPOS_REQUERIMIENTO, string='Tipo de Requerimiento', compute='_compute_tipo_requerimiento',
         store=True)
-    x_orden_cambio_id = fields.Many2one('gestion.obra.modificacion', string='Orden de Cambio', tracking=True,
+    orden_cambio_id = fields.Many2one('gestion.obra.modificacion', string='Orden de Cambio', tracking=True,
         help='Orden de Cambio que respalda los insumos extraordinarios (o adjunte el Dictamen Técnico firmado).')
-    x_orden_ids = fields.Many2many('purchase.order', string='Órdenes de compra', compute='_compute_x_orden_ids')
+    orden_compra_ids = fields.Many2many('purchase.order', string='Órdenes de compra', compute='_compute_orden_compra_ids')
 
-    @api.depends('line_ids.x_tipo_requerimiento')
-    def _compute_x_tipo_requerimiento(self):
+    @api.depends('line_ids.tipo_requerimiento')
+    def _compute_tipo_requerimiento(self):
         for rec in self:
-            extra = any(l.x_tipo_requerimiento == 'extraordinario' for l in rec.line_ids)
-            rec.x_tipo_requerimiento = 'extraordinario' if extra else 'ordinario'
+            extra = any(l.tipo_requerimiento == 'extraordinario' for l in rec.line_ids)
+            rec.tipo_requerimiento = 'extraordinario' if extra else 'ordinario'
 
-    def _compute_x_orden_ids(self):
+    def _compute_orden_compra_ids(self):
         for rec in self:
-            rec.x_orden_ids = rec.oc_ids | rec.line_ids.mapped('x_compra_line_ids.order_id')
+            rec.orden_compra_ids = rec.oc_ids | rec.line_ids.mapped('compra_line_ids.order_id')
 
     def write(self, vals):
         if vals.get('state') in ESTADOS_ANTERIORES:
@@ -95,7 +95,7 @@ class RequisitionMaterials(models.Model):
 
     def action_regresar_borrador(self):
         for rec in self:
-            consolidadas = rec.line_ids.mapped('x_compra_line_ids.order_id')
+            consolidadas = rec.line_ids.mapped('compra_line_ids.order_id')
             if consolidadas:
                 raise UserError(_('No se puede regresar a Borrador: Compras ya consolidó sus insumos en %s.')
                                 % ', '.join(consolidadas.mapped('name')))
@@ -105,47 +105,47 @@ class RequisitionMaterials(models.Model):
 class RequisitionMaterialsLine(models.Model):
     _inherit = 'requisition.materials.line'
 
-    x_proyecto_id = fields.Many2one(related='req_id.project_id', string='Proyecto Global', store=True)
+    proyecto_global_id = fields.Many2one(related='req_id.project_id', string='Proyecto Global', store=True)
     state = fields.Selection(related='req_id.state', string='Estatus', store=True)
-    x_frente_id = fields.Many2one('account.analytic.account', string='Bloque / Frente / Contrato', index=True,
+    frente_id = fields.Many2one('account.analytic.account', string='Bloque / Frente / Contrato', index=True,
         help='Define el frente de obra o contrato específico al que se imputa la recepción y el costo del insumo.')
-    x_tipo_requerimiento = fields.Selection(TIPOS_REQUERIMIENTO, string='Tipo de Requerimiento', default='ordinario', required=True,
+    tipo_requerimiento = fields.Selection(TIPOS_REQUERIMIENTO, string='Tipo de Requerimiento', default='ordinario', required=True,
         help='Clasifica si la solicitud corresponde a insumos previstos en el catálogo base o a una aditiva/extra.')
-    x_motivo_tipo = fields.Selection(MOTIVOS, string='Motivo')
-    x_motivo_extraordinario = fields.Text(string='Motivo Extraordinario',
+    motivo_tipo = fields.Selection(MOTIVOS, string='Motivo')
+    motivo_extraordinario = fields.Text(string='Motivo Extraordinario',
         help='Justificación técnica de la necesidad extraordinaria (mínimo 15 caracteres).')
-    x_compra_line_ids = fields.Many2many('purchase.order.line', 'requisicion_materiales_compra_rel', 'requisicion_line_id', 'compra_line_id',
+    compra_line_ids = fields.Many2many('purchase.order.line', 'requisicion_materiales_compra_rel', 'requisicion_line_id', 'compra_line_id',
         string='Líneas de compra', copy=False)
-    x_atendida_anterior = fields.Boolean(string='Atendida por el proceso anterior', copy=False)
-    x_pendiente_cotizar = fields.Boolean(string='Pendiente de cotizar', compute='_compute_x_pendiente_cotizar', store=True)
+    atendida_anterior = fields.Boolean(string='Atendida por el proceso anterior', copy=False)
+    pendiente_cotizar = fields.Boolean(string='Pendiente de cotizar', compute='_compute_pendiente_cotizar', store=True)
 
-    @api.depends('state', 'x_compra_line_ids', 'x_atendida_anterior')
-    def _compute_x_pendiente_cotizar(self):
+    @api.depends('state', 'compra_line_ids', 'atendida_anterior')
+    def _compute_pendiente_cotizar(self):
         for line in self:
-            line.x_pendiente_cotizar = line.state == 'sent_purchase' and not line.x_compra_line_ids and not line.x_atendida_anterior
+            line.pendiente_cotizar = line.state == 'sent_purchase' and not line.compra_line_ids and not line.atendida_anterior
 
-    @api.onchange('x_motivo_tipo')
-    def _onchange_x_motivo_tipo(self):
-        if self.x_motivo_tipo and self.x_motivo_tipo != 'otro':
-            self.x_motivo_extraordinario = dict(MOTIVOS)[self.x_motivo_tipo]
-        elif self.x_motivo_tipo == 'otro' and self.x_motivo_extraordinario in dict(MOTIVOS).values():
-            self.x_motivo_extraordinario = False
+    @api.onchange('motivo_tipo')
+    def _onchange_motivo_tipo(self):
+        if self.motivo_tipo and self.motivo_tipo != 'otro':
+            self.motivo_extraordinario = dict(MOTIVOS)[self.motivo_tipo]
+        elif self.motivo_tipo == 'otro' and self.motivo_extraordinario in dict(MOTIVOS).values():
+            self.motivo_extraordinario = False
 
-    @api.onchange('x_tipo_requerimiento')
-    def _onchange_x_tipo_requerimiento(self):
-        if self.x_tipo_requerimiento != 'extraordinario':
-            self.x_motivo_tipo = False
-            self.x_motivo_extraordinario = False
+    @api.onchange('tipo_requerimiento')
+    def _onchange_tipo_requerimiento(self):
+        if self.tipo_requerimiento != 'extraordinario':
+            self.motivo_tipo = False
+            self.motivo_extraordinario = False
 
     @api.model
     def _motivo_desde_lista(self, vals):
-        # El motivo de la lista se guarda como texto en x_motivo_extraordinario (el campo del catálogo); "Otro" usa lo que escribió
-        if vals.get('x_motivo_tipo') and vals['x_motivo_tipo'] != 'otro':
-            vals['x_motivo_extraordinario'] = dict(MOTIVOS)[vals['x_motivo_tipo']]
+        # El motivo de la lista se guarda como texto en motivo_extraordinario (el campo del catálogo); "Otro" usa lo que escribió
+        if vals.get('motivo_tipo') and vals['motivo_tipo'] != 'otro':
+            vals['motivo_extraordinario'] = dict(MOTIVOS)[vals['motivo_tipo']]
         return vals
 
     # Lo que captura el residente: una vez enviada la requisición ya no cambia (lo autorizado por Costos es lo que se consolida y compra).
-    CAMPOS_CAPTURA = {'product_id', 'product_qty', 'product_uom_id', 'x_frente_id', 'x_tipo_requerimiento', 'x_motivo_tipo', 'x_motivo_extraordinario'}
+    CAMPOS_CAPTURA = {'product_id', 'product_qty', 'product_uom_id', 'frente_id', 'tipo_requerimiento', 'motivo_tipo', 'motivo_extraordinario'}
 
     def _validar_captura_abierta(self, requisiciones):
         if self.env.su:

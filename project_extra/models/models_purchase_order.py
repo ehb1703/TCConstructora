@@ -94,8 +94,13 @@ class purchaseOrderInherit(models.Model):
             folder = self.env['documents.document'].sudo().create({'name':name, 'type':'folder', 'folder_id':parent_id, 'access_internal': 'edit'})
         return folder
 
+    def _expediente_es_de_obra(self):
+        return bool(self.project_id and self.project_id.account_id)
+
     def _crear_carpeta_documentos(self):
-        for order in self:
+        # T0136: la carpeta COMPRAS/<orden>/FACTURAS queda solo para órdenes sin obra; los comprobantes de las órdenes de obra se
+        # archivan en el expediente digital del contrato (07. Comprobantes Fiscales y Facturación)
+        for order in self.filtered(lambda o: not o._expediente_es_de_obra()):
             compras_folder = self.env['documents.document'].sudo().search([('type', '=', 'folder'), ('name', '=', 'COMPRAS'), ('folder_id', '=', False),],
                 limit=1)
             if not compras_folder:
@@ -116,19 +121,21 @@ class purchaseOrderInherit(models.Model):
 
     def action_ver_documentos(self):
         self.ensure_one()
-        if not self.folder_id:
-            self._crear_carpeta_documentos()
-        # Abre la app de Documentos con la carpeta de la solicitud seleccionada (mismo patrón que CRM):
-        # muestra sus subcarpetas (FACTURAS) y permite subir/arrastrar archivos dentro de la carpeta.
-        action = self.env.ref('documents.document_action').read()[0]
-        action['domain'] = [('folder_id', 'child_of', self.folder_id.id)]
-        action['context'] = {
-            'default_folder_id': self.folder_id.id,
-            'searchpanel_default_folder_id': self.folder_id.id,
-            'default_res_model': 'purchase.order',
-            'default_res_id': self.id,
-        }
-        action['name'] = 'Documentos - %s' % (self.name or '')
+        # La acción se lee con _for_xml_id: con env.ref().read() los compradores sin el grupo Proyecto / Usuario recibían 'Error de acceso'
+        action = self.env['ir.actions.act_window']._for_xml_id('documents.document_action')
+        if self._expediente_es_de_obra():
+            # T0136: orden de una obra -> 07. Comprobantes Fiscales y Facturación del expediente digital del contrato
+            carpeta = self.env['expediente.digital'].subcarpeta(self.project_id, '07')
+            action['name'] = 'Expediente digital - %s - %s' % (self.project_id.name, self.name)
+        else:
+            if not self.folder_id:
+                self._crear_carpeta_documentos()
+            carpeta = self.folder_id
+            action['name'] = 'Documentos - %s' % (self.name or '')
+        # Abre la app de Documentos con la carpeta (mismo patrón que CRM) y permite subir/arrastrar archivos dentro de ella
+        action['domain'] = [('folder_id', 'child_of', carpeta.id)]
+        action['context'] = {'default_folder_id': carpeta.id, 'searchpanel_default_folder_id': carpeta.id,
+                             'default_res_model': 'purchase.order', 'default_res_id': self.id}
         return action
 
     def message_post(self, **kwargs):

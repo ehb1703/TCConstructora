@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión de Obras',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.2.0',
     'summary': 'Contratos y subcontratos de obra con candado de expediente digital',
     'sequence': 165,
     'description': """
@@ -17,7 +17,7 @@ Submódulos de esta versión:
     """,
     'category': 'Gestión de Obras',
     'depends': ['base', 'mail', 'account', 'analytic', 'purchase', 'hr_timesheet', 'sale_timesheet', 'stock_analytic', 'account_batch_payment', 'project_extra',
-        'catalogo_tc'],
+        'catalogo_tc', 'requisition_residents', 'base_automation'],
     'data': [
         'security/res_groups.xml',
         'security/ir.model.access.csv',
@@ -35,6 +35,13 @@ Submódulos de esta versión:
         'report/gestion_report.xml',
         'report/report_contract_template.xml',
         'wizard/preoperative_transfer_wizard_views.xml',
+        # T0135 Consolidación de Compras y Requisiciones
+        'views/consolidacion_requisicion_views.xml',
+        'views/consolidacion_compras_views.xml',
+        'wizard/consolidacion_crear_rfq_views.xml',
+        'data/consolidacion_base_automation.xml',
+        # T0121 Candado e Integración con el Módulo de Compras
+        'views/interceptor_presupuestal_views.xml',
     ],
     # 'demo': ['data/kontrol_analitica_demo.xml',],
     'pre_init_hook': 'pre_init_hook',
