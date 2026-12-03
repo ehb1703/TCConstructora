@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Destajistas TC',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.2.0',
     'summary': 'Registro de destajistas de obra, checadores y reporte de asistencias, separados del padrón de empleados y fuera de nómina',
     'sequence': 167,
     'description': """
@@ -16,7 +16,7 @@ Destajistas TC (T0134)
 - Consultas propias: asistencias y pagos de destajo (Requisiciones) de los destajistas.
     """,
     'category': 'Human Resources',
-    'depends': ['hr_extra', 'project_extra', 'requisition_residents', 'hr_attendance', 'hr_payroll_holidays'],
+    'depends': ['hr_extra', 'project_extra', 'requisition_residents', 'hr_attendance', 'hr_attendance_gantt', 'hr_payroll_holidays'],
     'data': [
         'security/res_groups.xml',
         'security/ir.model.access.csv',
@@ -27,6 +27,7 @@ Destajistas TC (T0134)
         'views/reporte_asistencias_views.xml',
         'views/hr_employee_views.xml',
         'views/consultas_views.xml',
+        'views/modalidad_views.xml',   # T0140
     ],
     'assets': {'web.assets_backend': ['hr_destajistas/static/src/js/ocultar_cog_menu.js']},
     'uninstall_hook': 'uninstall_hook',

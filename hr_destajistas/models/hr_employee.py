@@ -8,6 +8,15 @@ from odoo.addons.hr_extra.models.hr_employee import _encargado_nomina_extra_doma
 TIPOS_PERSONAL = [('empleado', 'Empleado'), ('destajista', 'Destajista')]
 CURP = re.compile(r'^[A-Z][AEIOUX][A-Z]{2}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$')
 NSS = re.compile(r'^\d{11}$')
+# T0140 R4: estándar acordado con TC, todo texto capturado del destajista en mayúsculas
+CAMPOS_MAYUSCULAS = ('name', 'legal_name', 'l10n_mx_curp', 'destajo_curp')
+
+
+def _mayusculas(vals):
+    for campo in CAMPOS_MAYUSCULAS:
+        if isinstance(vals.get(campo), str):
+            vals[campo] = vals[campo].strip().upper()
+    return vals
 
 
 class HrEmployeeDestajista(models.Model):
@@ -24,6 +33,8 @@ class HrEmployeeDestajista(models.Model):
     destajo_curp = fields.Char(string='CURP', compute='_compute_destajo_datos', inverse='_inverse_destajo_curp')
     destajo_nss = fields.Char(string='NSS', compute='_compute_destajo_datos', inverse='_inverse_destajo_nss')
     destajo_cuenta_id = fields.Many2one('res.partner.bank', string='Cuenta bancaria', compute='_compute_destajo_datos', inverse='_inverse_destajo_cuenta')
+    # T0140 R6: periodos como empleado o destajista de la misma persona (misma ficha, sin duplicar)
+    modalidad_ids = fields.One2many('hr.modalidad.laboral', 'employee_id', string='Historial de modalidades')
 
     @api.depends('obra_ids.project_id', 'obra_ids.fecha_inicio', 'obra_ids.fecha_fin')
     def _compute_destajo_obra(self):
@@ -65,9 +76,24 @@ class HrEmployeeDestajista(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        for v in vals_list:
+            if v.get('tipo_personal') == 'destajista':
+                _mayusculas(v)
+        registros = self._create_por_tipo(vals_list)
+        # T0140 R6: cada persona nace con su primer periodo en el historial de modalidades
+        self.env['hr.modalidad.laboral'].sudo().create([{'employee_id': e.id, 'tipo_personal': e.tipo_personal, 'fecha_inicio': date.today(),
+                                                         'numero': e.sudo().registration_number} for e in registros])
+        return registros
+
+    def write(self, vals):
+        if any(e.tipo_personal == 'destajista' for e in self) or vals.get('tipo_personal') == 'destajista':
+            _mayusculas(vals)
+        return super().write(vals)
+
+    def _create_por_tipo(self, vals_list):
         destajistas = [v for v in vals_list if v.get('tipo_personal') == 'destajista']
         if destajistas and len(destajistas) != len(vals_list):
-            return self.create(destajistas) | self.create([v for v in vals_list if v.get('tipo_personal') != 'destajista'])
+            return self._create_por_tipo(destajistas) | self._create_por_tipo([v for v in vals_list if v.get('tipo_personal') != 'destajista'])
         if destajistas:
             # Tipo de empleado "Contratista": Odoo solo lleva historial de contratos para Empleado/Estudiante/Becario, así los
             # destajistas no salen en la advertencia "Empleados sin contratos en curso" ni en la plantilla laboral de Nómina
@@ -92,20 +118,24 @@ class HrEmployeeDestajista(models.Model):
                 raise ValidationError(_('La CURP %(c)s de %(n)s no tiene el formato oficial (18 caracteres).', c=emp.l10n_mx_curp, n=emp.name))
             if not NSS.match(emp.ssnid or ''):
                 raise ValidationError(_('El NSS de %s debe tener 11 dígitos.', emp.name))
-            if emp.contract_ids:
-                raise ValidationError(_('%s tiene contrato: un destajista no lleva contrato ni participa en la nómina.', emp.name))
+            if emp.contract_ids.filtered(lambda c: c.state in ('draft', 'open')):
+                raise ValidationError(_('%s tiene un contrato en curso: un destajista no lleva contrato ni participa en la nómina. '
+                                        'Use "Cambiar modalidad" para cerrarlo.', emp.name))
 
-    @api.constrains('l10n_mx_curp', 'active')
-    def _check_curp_unica(self):
-        # Un destajista no repite la CURP de nadie activo; entre empleados directos no se agrega ninguna regla nueva
-        for emp in self.sudo().filtered(lambda e: e.active and e.l10n_mx_curp):
-            dominio = [('id', '!=', emp.id), ('l10n_mx_curp', '=', emp.l10n_mx_curp), ('active', '=', True)]
-            if emp.tipo_personal != 'destajista':
-                dominio.append(('tipo_personal', '=', 'destajista'))
-            otro = self.sudo().search(dominio, limit=1)
-            if otro:
-                raise ValidationError(_('La CURP %(c)s ya está registrada en %(o)s (%(t)s).', c=emp.l10n_mx_curp, o=otro.name,
-                                        t=dict(TIPOS_PERSONAL)[otro.tipo_personal]))
+    @api.constrains('l10n_mx_curp', 'ssnid')
+    def _check_curp_nss_unicos(self):
+        """T0140 R6: una persona = una ficha. La CURP y el NSS no se repiten entre empleados ni destajistas activos. Solo se revisa al
+        capturarlos o cambiarlos: los repetidos que ya existían (9 CURP y 12 NSS en pruebas) no impiden guardar otros datos de la ficha."""
+        for emp in self.sudo().filtered('active'):
+            for campo, etiqueta in (('l10n_mx_curp', _('La CURP')), ('ssnid', _('El NSS'))):
+                valor = (emp[campo] or '').strip()
+                if not valor:
+                    continue
+                otro = self.sudo().search([('id', '!=', emp.id), (campo, '=', valor), ('active', '=', True)], limit=1)
+                if otro:
+                    raise ValidationError(_('%(e)s %(v)s ya pertenece a %(o)s (%(t)s). Una persona tiene una sola ficha: si cambia de '
+                                            'empleado a destajista o al revés, use "Cambiar modalidad" en su ficha.', e=etiqueta, v=valor,
+                                            o=otro.name, t=dict(TIPOS_PERSONAL)[otro.tipo_personal]))
 
     def _search(self, domain, offset=0, limit=None, order=None):
         # hr_extra limita la búsqueda de empleados según el "Encargado de nómina" del usuario, incluso con sudo. Los destajistas no son
@@ -144,6 +174,13 @@ class HrEmployeeDestajista(models.Model):
         accion['domain'] = [('partner_id', '=', self.sudo().work_contact_id.id)]
         return accion
 
+    def _thread_to_store(self, store, /, *, fields=None, request_list=None):
+        # Hallazgo en pantalla (T0140, preexistente de T0134): el chatter de la ficha pide las actividades y en Empleados ese campo es solo
+        # de RH; el grupo Destajistas (Administración, sin RH) no podía abrir la ficha de un destajista. Sin RH no se piden actividades.
+        if request_list and 'activities' in request_list and not self.env.user.has_group('hr.group_hr_user'):
+            request_list = [r for r in request_list if r != 'activities']
+        return super()._thread_to_store(store, fields=fields, request_list=request_list)
+
     def get_employee_data_for_api(self):
         datos = super().get_employee_data_for_api()
         datos['personnel_type'] = self.tipo_personal
@@ -162,5 +199,16 @@ class ProjectProjectDestajista(models.Model):
         return ', '.join(p for p in partes if p) or False
 
     def _residente_obra(self):
+        """T0140 R1-R3: primero la lista 'Residentes' del proyecto; si está vacía (85 de 89 obras en pruebas), el empleado con puesto de
+        residente asignado y vigente a la obra en su pestaña 'Obras' (hr.employee.obra), como Armando en ANDADOR NUEVA GALICIA."""
         self.ensure_one()
-        return self.sudo().resident_ids.filtered('active')[:1].resident_id
+        residente = self.sudo().resident_ids.filtered(lambda r: r.active and r.resident_id)[:1].resident_id
+        if residente:
+            return residente
+        hoy = date.today()
+        asignaciones = self.env['hr.employee.obra'].sudo().search([
+            ('project_id', '=', self.id), ('employee_id.active', '=', True), ('employee_id.tipo_personal', '=', 'empleado'),
+            ('employee_id.job_id.name', 'ilike', 'RESIDENTE'), ('employee_id.job_id.name', 'not ilike', 'AUXILIAR'),
+            ('employee_id.job_id.name', 'not ilike', 'AYUDANTE'), ('fecha_inicio', '<=', hoy),
+            '|', ('fecha_fin', '=', False), ('fecha_fin', '>=', hoy)], order='fecha_inicio desc, id desc', limit=1)
+        return asignaciones.employee_id
