@@ -51,7 +51,7 @@
                     </div>
                     <group>
                         <field name="lead_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
-                        <field name="presupuesto"/>
+                        <field name="presupuesto" readonly="1" force_save="1"/>
                     </group>
                     <notebook>
                         <page name="partidas" string="Partidas">
@@ -131,7 +131,6 @@
                             <field name="lead_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                             <field name="project_id" readonly="1" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                             <field name="analytic_id" readonly="1" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
-                            <field name="gastos"/>
                             <field name="user_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                         </group>
                         <group>
@@ -142,40 +141,142 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Directos" name="lines">
-                            <field name="line_ids">
+                        <page string="Gastos" name="gastos">
+                            <field name="tipo_ids">
+                                <list create="1" editable="bottom">
+                                    <field name="tipo_insumo_id"/>
+                                    <field name="amount_budgeted" sum="Total Presupuestado"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer oe_right">
+                                <field name="amount_total_budget" widget="monetary"/>
+                                <field name="amount_total_committed" widget="monetary"/>
+                                <field name="amount_total_incurred" widget="monetary"/>
+                                <field name="amount_total_available" class="oe_subtotal_footer_separator" widget="monetary"/>
+                            </group>
+                        </page>
+                        <page string="Materiales" name="materiales">
+                            <field name="materiales_ids">
                                 <list create="0" editable="bottom">
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
-                                    <field name="amount_budgeted" sum="Total Presupuestado" readonly="1"/>
-                                    <!--field name="amount_committed" sum="Total Comprometido"/>
-                                    <field name="amount_incurred" sum="Total Incurrido"/>
-                                    <field name="amount_available" sum="Total Disponible"/-->
+                                    <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
+                                    <field name="amount_incurred" sum="Total Incurrido" readonly="1"/>
                                     <field name="is_transferred" widget="boolean_toggle" readonly="1"/>
                                 </list>
                             </field>
-                            <group class="oe_subtotal_footer oe_right">
-                                <field name="amount_total_budget" widget="monetary"/>
-                                <field name="amount_total_available" class="oe_subtotal_footer_separator" widget="monetary"/>
-                                <!--field name="amount_total_committed" widget="monetary"/>
-                                <field name="amount_total_incurred" widget="monetary"/-->
-                            </group>
                         </page>
-                        <page string="Indirectos" name="indirectos">
-                            <field name="indirect_ids">
-                                <list editable="bottom">
+                        <page string="Eléctricos" name="electricos">
+                            <field name="electrico_ids">
+                                <list create="0" editable="bottom">
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
-                                    <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                                    <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
-                                    <field name="amount_budgeted" sum="Total Presupuestado"/>
-                                    <!--field name="amount_committed" sum="Total Comprometido"/>
-                                    <field name="amount_incurred" sum="Total Incurrido"/>
-                                    <field name="amount_available" sum="Total Disponible"/-->
+                                    <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
+                                    <field name="amount_incurred" sum="Total Incurrido" readonly="1"/>
+                                    <field name="is_transferred" widget="boolean_toggle" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Equipo y Herramienta" name="equipo">
+                            <field name="equipo_ids">
+                                <list create="0" editable="bottom">
+                                    <field name="budget_domain" column_invisible="1"/>
+                                    <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                                    <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="name"/>
+                                    <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
+                                    <field name="amount_incurred" sum="Total Incurrido" readonly="1"/>
+                                    <field name="is_transferred" widget="boolean_toggle" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Subcontratos" name="subcontratos">
+                            <field name="subcontratos_ids">
+                                <list create="0" editable="bottom">
+                                    <field name="budget_domain" column_invisible="1"/>
+                                    <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                                    <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="name"/>
+                                    <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
+                                    <field name="amount_incurred" sum="Total Incurrido" readonly="1"/>
+                                    <field name="is_transferred" widget="boolean_toggle" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Indirectos" name="indirectos">
+                            <field name="indirectos_ids">
+                                <list create="0" editable="bottom">
+                                    <field name="budget_domain" column_invisible="1"/>
+                                    <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                                    <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="name"/>
+                                    <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
+                                    <field name="amount_incurred" sum="Total Incurrido" readonly="1"/>
+                                    <field name="is_transferred" widget="boolean_toggle" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Adminsitrativos" name="administrativos">
+                            <field name="administrativos_ids">
+                                <list create="0" editable="bottom">
+                                    <field name="budget_domain" column_invisible="1"/>
+                                    <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                                    <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="name"/>
+                                    <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
+                                    <field name="amount_incurred" sum="Total Incurrido" readonly="1"/>
+                                    <field name="is_transferred" widget="boolean_toggle" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Ventas" name="ventas">
+                            <field name="venta_ids">
+                                <list create="0" editable="bottom">
+                                    <field name="budget_domain" column_invisible="1"/>
+                                    <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                                    <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="name"/>
+                                    <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
+                                    <field name="amount_incurred" sum="Total Incurrido" readonly="1"/>
+                                    <field name="is_transferred" widget="boolean_toggle" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Básicos de Obra" name="basicos">
+                            <field name="basicos_ids">
+                                <list create="0" editable="bottom">
+                                    <field name="budget_domain" column_invisible="1"/>
+                                    <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                                    <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="name"/>
+                                    <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
+                                    <field name="amount_incurred" sum="Total Incurrido" readonly="1"/>
+                                    <field name="is_transferred" widget="boolean_toggle" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Facturación" name="facturacion">
+                            <field name="facturacion_ids">
+                                <list create="0" editable="bottom">
+                                    <field name="budget_domain" column_invisible="1"/>
+                                    <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                                    <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="name"/>
+                                    <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
+                                    <field name="amount_incurred" sum="Total Incurrido" readonly="1"/>
                                     <field name="is_transferred" widget="boolean_toggle" readonly="1"/>
                                 </list>
                             </field>

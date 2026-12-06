@@ -3,6 +3,9 @@ from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 import json
 from .seguridad import NIVEL_1, NIVEL_2, NIVEL_4, exigir_nivel
+import logging
+
+_logger = logging.getLogger(__name__)
 
 PARTIDA_EXTRAORDINARIOS = 'EXTRAORDINARIOS'
 CAMPOS_BASE_PARTIDA = {'presupuesto_id', 'name', 'es_extraordinario', 'product_id', 'cantidad_base', 'precio_unitario_base'}
@@ -43,6 +46,7 @@ class GestionObraPresupuesto(models.Model):
         ('approved', 'Base Aprobada (Congelada)')], string='Estatus', default='draft', required=True, tracking=True)
     fecha_congelamiento = fields.Datetime(string='Fecha de congelamiento', readonly=True, copy=False)
     partida_ids = fields.One2many('gestion.obra.partida', 'presupuesto_id', string='Partidas')
+    tipo_ids = fields.One2many('gestion.obra.kontrol.insumo', 'presupuesto_id', string='Insumos')
     modificacion_ids = fields.One2many('gestion.obra.modificacion', 'presupuesto_id', string='Órdenes de Cambio / Aditivas')
     modificacion_count = fields.Integer(string='Modificaciones', compute='_compute_modificacion_count')
     monto_base_original = fields.Monetary(string='Presupuesto Base (Original)', compute='_compute_totales', store=True,
@@ -72,10 +76,9 @@ class GestionObraPresupuesto(models.Model):
             aplicadas = rec.modificacion_ids.filtered(lambda m: m.state == 'approved')
             aditivas = sum(aplicadas.filtered(lambda m: m.tipo_movimiento in ('aditiva', 'extraordinario')).mapped('monto_total_afectacion'))
             deductivas = sum(aplicadas.filtered(lambda m: m.tipo_movimiento == 'deductiva').mapped('monto_total_afectacion'))
-            rec.monto_base_original = sum(rec.partida_ids.filtered(lambda p: not p.es_extraordinario).mapped('monto_total_partida'))
             rec.monto_aditivas_acum = aditivas
             rec.monto_deductivas_acum = deductivas
-            rec.monto_presupuesto_control = rec.monto_base_original + aditivas - deductivas
+            rec.monto_presupuesto_control = sum(aplicadas.filtered(lambda m: m.tipo_movimiento == 'deductiva').mapped('monto_total_afectacion'))
 
     def _compute_comprometido(self):
         lineas = self.env['purchase.order.line'].sudo().search([('order_id.state', 'in', ('purchase', 'done')), ('analytic_distribution', '!=', False)])
@@ -189,27 +192,19 @@ class GestionObraPartida(models.Model):
     default_code = fields.Char(related='product_id.default_code', string='Ref. Interna')
     currency_id = fields.Many2one(related='presupuesto_id.currency_id', string='Moneda')
     cantidad_base = fields.Float(string='Cantidad Base', digits='Product Unit of Measure')
+    cantidad_concepto = fields.Float(string='Cantidad Concepto', digits='Product Unit of Measure')
     precio_unitario_base = fields.Monetary(string='P.U. Base')
     monto_total_partida = fields.Monetary(string='Monto Base', compute='_compute_monto', store=True)
     indirecto = fields.Float(string='% Costos Indirectos')
     financiamiento = fields.Float(string='% Costos de Financiamiento')
     utilidad = fields.Float(string='% Utilidad')
     adicionales = fields.Float(string='% Cargos adicionales')
-    linea_ids = fields.One2many('gestion.obra.modificacion.linea', 'partida_id', string='Movimientos')
-    monto_modificaciones = fields.Monetary(string='Modificaciones', compute='_compute_control', store=True,
-        help='Efecto neto de las aditivas, deductivas, extraordinarios y traspasos autorizados sobre la partida.')
-    monto_control = fields.Monetary(string='Monto Control', compute='_compute_control', store=True)
+    basico = fields.Char(strig='Básico')
 
     @api.depends('cantidad_base', 'precio_unitario_base')
     def _compute_monto(self):
         for line in self:
             line.monto_total_partida = line.cantidad_base * line.precio_unitario_base
-
-    @api.depends('monto_total_partida', 'linea_ids.monto_efecto', 'linea_ids.modificacion_id.state')
-    def _compute_control(self):
-        for line in self:
-            line.monto_modificaciones = sum(line.linea_ids.filtered(lambda l: l.modificacion_id.state == 'approved').mapped('monto_efecto'))
-            line.monto_control = line.monto_total_partida + line.monto_modificaciones
 
     @api.constrains('cantidad_base', 'precio_unitario_base')
     def _check_base(self):
@@ -241,3 +236,21 @@ class GestionObraPartida(models.Model):
         if any(p.presupuesto_id.state == 'approved' for p in self):
             raise UserError(_('El presupuesto base está congelado: ninguna partida se puede eliminar. Registre una Aditiva, Deductiva u Concepto extraordinario.'))
         return super().unlink()
+
+
+class GestionObraTipoInsumo(models.Model):
+    _name = 'gestion.obra.kontrol.insumo'
+    _description = 'Presupuesto por insumo'
+    _rec_name = 'tipo_insumo_id'
+
+    presupuesto_id = fields.Many2one('gestion.obra.presupuesto', string='Presupuesto', required=True, ondelete='cascade')
+    tipo_insumo_id = fields.Many2one('product.tipo.insumo', string='Tipo de Gasto')
+    importe = fields.Float(string='Importe')
+    indirecto = fields.Float(string='Costos Indirectos')
+    financiamiento = fields.Float(string='Costos de Financiamiento')
+    utilidad = fields.Float(string='Utilidad')
+    adicionales = fields.Float(string='Cargos adicionales')
+    """ linea_ids = fields.One2many('gestion.obra.modificacion.linea', 'partida_id', string='Movimientos')
+    monto_modificaciones = fields.Monetary(string='Modificaciones', compute='_compute_control', store=True,
+        help='Efecto neto de las aditivas, deductivas, extraordinarios y traspasos autorizados sobre la partida.')
+    monto_control = fields.Monetary(string='Monto Control', compute='_compute_control', store=True) """

@@ -1266,7 +1266,11 @@ class CrmLead(models.Model):
             attachment = docto.attachment_id
             decoded_data = base64.b64decode(attachment.datas)
             workbook = openpyxl.load_workbook(filename=io.BytesIO(decoded_data), data_only=True)
-            sheet = workbook['Relacion']
+            if 'Relacion' in workbook.sheetnames:
+                sheet = workbook['Relacion']
+            else:
+                raise ValueError(f'No existe la hoja Relacion')
+
             registros = []
             contador = 1
             for row in sheet.iter_rows(values_only=True):
@@ -1277,9 +1281,13 @@ class CrmLead(models.Model):
                     if row[codrel] != None:
                         registro = {'col1': row[codrel], 'col2': row[descrel], 'col3': row[unirel], 'col4': row[precrel]}
                         registros.append((0, 0, registro))
+            
             record.write({'relacion_ids': registros})
+            if 'Basicos' in workbook.sheetnames:
+                sheet = workbook['Basicos']
+            else:
+                raise ValueError(f'No existe la hoja Basicos')
 
-            sheet = workbook['Basicos']
             registros = []
             contador = 1
             for row in sheet.iter_rows(values_only=True):
@@ -1354,8 +1362,9 @@ class CrmLead(models.Model):
                     concepto = self.env['crm.concept.line'].search([('lead_id','=',record.id), ('concept_id.default_code','=',row[conc])])
                     if concepto:
                         concept_id = concepto
-                        registro = {'concept_id': concept_id.concept_id.id, 'col1': row[cod], 'col2': row[desc], 'col3': row[uni], 'col4': row[prec], 'col5': '', 
-                            'col6': row[qty], 'col7': row[imp]}
+                        registro = {'concept_id': concept_id.concept_id.id, 'col1': row[cod], 'col2': row[desc], 'col3': row[uni], 'col4': row[prec], 
+                            'col5': '', 'col6': row[qty], 'col7': row[imp], 'indirectos': row[8], 'financiamiento': row[9], 'utilidad': row[10], 
+                            'adicionales': row[11]}
                         registros.append((0, 0, registro))
             record.write({'combo_ids': registros})
 
@@ -1798,6 +1807,10 @@ class crmComboLine(models.Model):
     col5 = fields.Char(string='Op.')
     col6 = fields.Char(string='Cantidad')
     col7 = fields.Char(string='Importe')
+    indirectos = fields.Float(string='Indirectos')
+    financiamiento = fields.Float(string='Financiamiento')
+    utilidad = fields.Float(string='Utilidad')
+    adicionales = fields.Float(string='Adicionales')
     concept_id = fields.Many2one(comodel_name='product.template', string='Concepto de cobro')
     combo_ex = fields.Boolean(string='Combo relacionado', default=False)
 

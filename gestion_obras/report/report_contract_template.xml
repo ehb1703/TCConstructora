@@ -29,7 +29,7 @@
                         EL CONTRATISTA encomienda a EL SUBCONTRATISTA, quien acepta, la ejecución de los siguientes trabajos: <t t-esc="o.description.upper() if o.description else ''"/>, correspondientes a la obra ubicada en <t t-esc="o.project_id.street.upper() if o.project_id.street else ''"/> <t t-esc="o.project_id.col.upper() if o.project_id.col else ''"/> C.P. <t t-esc="o.project_id.zip if o.project_id.zip else ''"/>, conforme a los planos, especificaciones, catálogo de conceptos y demás documentos que se anexen al presente contrato.<br/><br/>
                         SEGUNDA. MONTO DEL CONTRATO.<br/><br/>
                         Las partes acuerdan que el precio por los trabajos será de $<t t-esc="o.monto_contratado"/> ((<t t-esc="o.get_importe_en_letra(o.monto_contratado)"/>)), más el impuesto al valor agregado (IVA), cuando corresponda.<br/><br/>
-                        La modalidad de pago será por <t t-esc="o.project_id.modalidad"/>, de acuerdo con el presupuesto autorizado y los avances efectivamente ejecutados y aceptados.<br/><br/>
+                        La modalidad de pago será por <t t-esc="o.modalidad"/>, de acuerdo con el presupuesto autorizado y los avances efectivamente ejecutados y aceptados.<br/><br/>
                         TERCERA. FORMA DE PAGO.<br/><br/>
                         EL CONTRATISTA pagará a EL SUBCONTRATISTA mediante <t t-esc="o.medio"/>, conforme a las estimaciones de obra presentadas y autorizadas.<br/><br/>
                         Los pagos se efectuarán dentro de los <t t-esc="o.diaspago"/> días naturales o hábiles siguientes a la aprobación de cada estimación y a la recepción de la documentación fiscal correspondiente.<br/><br/>
@@ -85,8 +85,8 @@
                         EL SUBCONTRATISTA no podrá ceder los derechos u obligaciones de este contrato ni encomendar a terceros la ejecución de los trabajos sin autorización previa y por escrito de EL CONTRATISTA, sin perjuicio de las disposiciones legales aplicables.<br/><br/>
                         DÉCIMA SÉPTIMA. NOTIFICACIONES.<br/><br/>
                         Para todos los efectos relacionados con este contrato, las partes señalan como domicilios los siguientes:<br/><br/>
-                        EL CONTRATISTA: <t t-esc="o.company_id.street.upper() if o.company_id.street else ''"/> <t t-esc="o.company_id.col.upper() if o.company_id.col else ''"/> C.P. <t t-esc="o.company_id.zip if o.company_id.zip else ''"/> <t t-esc="o.company_id.email"/>.<br/><br/>
-                        EL SUBCONTRATISTA: <t t-esc="o.partner_id.street.upper() if o.partner_id.street else ''"/> <t t-esc="o.partner_id.col.upper() if o.partner_id.col else ''"/> C.P. <t t-esc="o.partner_id.zip if o.partner_id.zip else ''"/> <t t-esc="o.partner_id.email"/>.<br/><br/>
+                        EL CONTRATISTA: <t t-esc="o.company_id.street.upper() if o.company_id.street else ''"/> <t t-esc="o.company_id.street2.upper() if o.company_id.street2 else ''"/> C.P. <t t-esc="o.company_id.zip if o.company_id.zip else ''"/> <t t-esc="o.company_id.email"/>.<br/><br/>
+                        EL SUBCONTRATISTA: <t t-esc="o.partner_id.street.upper() if o.partner_id.street else ''"/> <t t-esc="o.partner_id.street2.upper() if o.partner_id.street2 else ''"/> C.P. <t t-esc="o.partner_id.zip if o.partner_id.zip else ''"/> <t t-esc="o.partner_id.email"/>.<br/><br/>
                         Cualquier cambio deberá notificarse por escrito.<br/><br/>
                         DÉCIMA OCTAVA. LEGISLACIÓN Y JURISDICCIÓN.<br/><br/>
                         Para la interpretación y cumplimiento del presente contrato, las partes se sujetarán a la legislación mexicana que resulte aplicable y a los tribunales competentes de <t t-esc="lfirma"/>, respetando las normas de competencia y jurisdicción que sean obligatorias.<br/><br/>

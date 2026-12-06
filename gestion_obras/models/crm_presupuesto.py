@@ -216,7 +216,7 @@ class crmLeadPresupuesto(models.Model):
         for rec in self.oc_ids.filtered(lambda u: u.type_purchase == 'bases'):
             for line in rec.order_line:
                 registro = {'preoperativo_id': presupuesto.id, 'product_id': line.product_id.id, 'analytic_id': self.analytic_id.id, 
-                    'name': line.product_id.name, 'amount_budgeted': line.price_total_cc}
+                    'name': line.product_id.name, 'amount_committed': line.price_total_cc}
                 lista.append((0, 0, registro))
 
         presupuesto.write({'line_ids': lista})
@@ -355,20 +355,42 @@ class gestionPresupuestoPreoperativo(models.Model):
     user_id = fields.Many2one('res.users', string='Responsable / Residente', default=lambda self: self.env.user, tracking=True)
     date_start = fields.Date(string='Fecha de Apertura', default=fields.Date.today, required=True)
     date_expiration = fields.Date(string='Fecha Límite', required=True)
-    currency_id = fields.Many2one('res.currency', string='Moneda', default=lambda self: self.env.company.currency_id)
-    line_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Líneas Directas')
-    indirect_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.indirecto', 'preoperativo_id', string='Líneas Indirectas')
-    gastos = fields.Float(string='Gastos autorizados')
+    currency_id = fields.Many2one('res.currency', string='Moneda', default=lambda self: self.env.company.currency_id)    
     amount_total_budget = fields.Float(string='Monto Total Presupuestado', compute='_compute_totals', store=True)
     amount_total_available = fields.Float(string='Saldo Total Disponible', compute='_compute_totals', store=True)
-    """amount_total_committed = fields.Float(string='Monto Total Comprometido', compute='_compute_totals', store=True)
-    amount_total_incurred = fields.Float(string='Monto Total Incurrido', compute='_compute_totals', store=True) """
+    amount_total_committed = fields.Float(string='Monto Total Comprometido', compute='_compute_totals', store=True)
+    amount_total_incurred = fields.Float(string='Monto Total Pagado', compute='_compute_totals', store=True)
     analytic_id = fields.Many2one('account.analytic.account', string='Analítica', readonly=True)
+    tipo_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.tipo', 'preoperativo_id', string='Tipos de insumo autorizados')
+    line_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Lineas')
+    materiales_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Materiales', 
+        domain=[('tipo_insumo_id.nombre', '=', 'MATERIALES')])
+    electrico_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Electrico', 
+        domain=[('tipo_insumo_id.nombre', '=', 'ELECTRICO')])
+    equipo_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Equipo y Herramienta', 
+        domain=[('tipo_insumo_id.nombre', '=', 'EQUIPO Y HERRAMIENTA')])
+    subcontratos_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Subcontratos', 
+        domain=[('tipo_insumo_id.nombre', '=', 'SUBCONTRATOS')])
+    indirectos_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Indirectos', 
+        domain=[('tipo_insumo_id.nombre', '=', 'INDIRECTOS')])
+    administrativos_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Administrativos', 
+        domain=[('tipo_insumo_id.nombre', '=', 'ADMINISTRATIVOS')])
+    venta_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Venta', 
+        domain=[('tipo_insumo_id.nombre', '=', 'VENTA')])
+    basicos_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Básicos de obra', 
+        domain=[('tipo_insumo_id.nombre', '=', 'BÁSICOS DE OBRA')])
+    facturacion_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Facturación', 
+        domain=[('tipo_insumo_id.nombre', '=', 'FACTURACIÓN')])
+    #insumo_tabs = fields.Char(string='Pestañas de insumos', compute='_compute_insumo_tabs')
     state = fields.Selection([('draft', 'Borrador'), ('approved', 'Autorizado'), ('transferring', 'En Traslado'), ('reconciled', 'Conciliado / Cerrado'),
-        ('cancel', 'Cancelado')], 
-        string='Estatus', default='draft', tracking=True)
+        ('cancel', 'Cancelado')], string='Estatus', default='draft', tracking=True)    
 
     _sql_constraints = [('leadprep_uniq','unique(lead_id)','Solo debe de exister un presupuesto preoperativo por oportunidad.')]
+
+    """@api.depends('nombre')
+    def _compute_insumo_tabs(self):
+        for record in self:
+            record.insumo_tabs = 'insumos'"""
 
     @api.onchange('lead_id')
     def onchange_name(self):
@@ -377,16 +399,22 @@ class gestionPresupuestoPreoperativo(models.Model):
             self.project_id = project
             self.analytic_id = project.account_id
 
-    @api.depends('gastos', 'line_ids.amount_budgeted') #, 'line_ids.amount_committed', 'line_ids.amount_incurred'
+    @api.depends('tipo_ids.amount_budgeted', 'line_ids.amount_committed', 'line_ids.amount_incurred')
     def _compute_totals(self):
         for rec in self:
-            rec.amount_total_budget = sum(rec.line_ids.mapped('amount_budgeted')) + sum(rec.indirect_ids.mapped('amount_budgeted'))
-            rec.amount_total_available = rec.gastos - rec.amount_total_budget
+            rec.amount_total_budget = sum(rec.tipo_ids.mapped('amount_budgeted'))
+            rec.amount_total_committed = sum(rec.line_ids.mapped('amount_committed'))
+            rec.amount_total_incurred = sum(rec.line_ids.mapped('amount_incurred'))
+            rec.amount_total_available = rec.amount_total_budget - rec.amount_total_committed - rec.amount_total_incurred
 
     def action_approve(self):
         self.write({'state': 'approved'})
 
     def action_open_transfer_wizard(self):
+        kontrol = self.env['gestion.obra.presupuesto'].search([('preoperativo_id', '=', self.id)])
+        if not kontrol:
+            raise ValidationError(_('Es necesario el presupuesto kontrol para poder realizar el traspaso.'))
+
         return {
             'name': _('Asistente de Traslado y Compensación'),
             'type': 'ir.actions.act_window',
@@ -394,6 +422,32 @@ class gestionPresupuestoPreoperativo(models.Model):
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_preoperative_budget_id': self.id}}
+
+
+class gestionPresupuestoPreoperativoTipo(models.Model):
+    _name = 'gestion.obra.presupuesto.preoperativo.tipo'
+    _description = 'Línea de Partida Preoperativa'
+
+    preoperativo_id = fields.Many2one('gestion.obra.presupuesto.preoperativo', string='Presupuesto Preoperativo', ondelete='cascade')
+    tipo_insumo_id = fields.Many2one('product.tipo.insumo', string='Tipo de Gasto')
+    amount_budgeted = fields.Float(string='Monto Presupuestado Autorizado', required=True)
+    # Revisar como se va a estar computando la información
+    """amount_committed = fields.Float(string='Monto Comprometido (OC)', compute='_compute_amounts', store=True)
+    amount_incurred = fields.Float(string='Monto Real Incurrido', compute='_compute_amounts', store=True)
+    amount_available = fields.Float(string='Saldo Disponible Remanente', compute='_compute_amounts', store=True) """
+
+    """@api.onchange('amount_budgeted')
+    def _compute_amounts(self):
+        for line in self:
+            committed = 0.0
+            incurred = 0.0
+            if line.analytic_id:
+                po_lines = self.env['purchase.order.line'].search([('analytic_distribution', 'like', str(line.analytic_id.id)), 
+                    ('order_id.state', 'in', ['purchase', 'done'])])
+                committed = sum(po_lines.mapped('price_subtotal'))
+            line.amount_committed = committed
+            line.amount_incurred = incurred            
+            line.amount_available = line.amount_budgeted - line.amount_committed """
 
 
 class gestionPresupuestoPreoperativoLine(models.Model):
@@ -404,65 +458,13 @@ class gestionPresupuestoPreoperativoLine(models.Model):
     def _compute_domain_budget(self):
         lista = []
         for record in self:
-            if record.preoperativo_id.lead_id.base_ids:
-                for rec in record.preoperativo_id.lead_id.base_ids.filtered(lambda u: u.state == 'win'):
-                    base = rec
-
-                if base:
-                    self.env.cr.execute('SELECT budget_id FROM gestion_obra_presupuesto_base_line WHERE base_id = ' + str(base.id) + ' GROUP BY 1')
-                    lineas = self.env.cr.dictfetchall()
-                    for x in lineas:
-                        lista.append(x['budget_id'])
-            record.budget_domain = json.dumps([('id', 'in', lista)])
-
-    preoperativo_id = fields.Many2one('gestion.obra.presupuesto.preoperativo', string='Presupuesto Preoperativo', ondelete='cascade')
-    currency_id = fields.Many2one(related='preoperativo_id.currency_id')
-    #category_id = fields.Many2one('product.category', string='Categoría de Insumo Global')
-    product_id = fields.Many2one('product.product', string='Producto / Insumo Global', required=True)
-    analytic_id = fields.Many2one(related='preoperativo_id.analytic_id') 
-    budget_id = fields.Many2one(comodel_name='product.budget.item', string='Partida')
-    budget_domain = fields.Char(readonly=True, store=False, compute=_compute_domain_budget)
-    name = fields.Char(string='Descripción de Trabajos Iniciales', required=True)
-    amount_budgeted = fields.Float(string='Monto Presupuestado Autorizado', required=True)
-    # Revisar que se necesita para importes se ne
-    """amount_committed = fields.Float(string='Monto Comprometido (OC)', compute='_compute_amounts', store=True)
-    amount_incurred = fields.Float(string='Monto Real Incurrido', compute='_compute_amounts', store=True)
-    amount_available = fields.Float(string='Saldo Disponible Remanente', compute='_compute_amounts', store=True) """
-    is_transferred = fields.Boolean(string='Partida Trasladada / Conciliada', default=False)
-
-    """@api.onchange('amount_budgeted')
-    def _compute_amounts(self):
-        for line in self:
-            committed = 0.0
-            incurred = 0.0
-            if line.analytic_id:
-                _logger.warning('Aqui 321..........')
-                po_lines = self.env['purchase.order.line'].search([('analytic_distribution', 'like', str(line.analytic_id.id)), 
-                    ('order_id.state', 'in', ['purchase', 'done'])])
-                committed = sum(po_lines.mapped('price_subtotal'))
-            line.amount_committed = committed
-            _logger.warning('Aqui 326..........')
-            line.amount_incurred = incurred            
-            line.amount_available = line.amount_budgeted - line.amount_committed """
-
-
-class gestionPresupuestoPreoperativoIndirectos(models.Model):
-    _name = 'gestion.obra.presupuesto.preoperativo.indirecto'
-    _description = 'Línea de Partida Preoperativa'
-
-    @api.depends('preoperativo_id')
-    def _compute_domain_budget(self):
-        lista = []
-        for record in self:
-            if record.preoperativo_id.lead_id.base_ids:
-                for rec in record.preoperativo_id.lead_id.base_ids.filtered(lambda u: u.state == 'win'):
-                    base = rec
-
-                if base:
-                    self.env.cr.execute('SELECT budget_id FROM gestion_obra_presupuesto_base_line WHERE base_id = ' + str(base.id) + ' GROUP BY 1')
-                    lineas = self.env.cr.dictfetchall()
-                    for x in lineas:
-                        lista.append(x['budget_id'])
+            base = record.preoperativo_id.lead_id.base_ids.filtered(lambda u: u.state == 'win')[:1]
+            base = base[0] if base else False
+            if base:
+                self.env.cr.execute('SELECT budget_id FROM gestion_obra_presupuesto_base_line WHERE base_id = ' + str(base.id) + ' GROUP BY 1')
+                lineas = self.env.cr.dictfetchall()
+                for x in lineas:
+                    lista.append(x['budget_id'])
             record.budget_domain = json.dumps([('id', 'in', lista)])
 
     preoperativo_id = fields.Many2one('gestion.obra.presupuesto.preoperativo', string='Presupuesto Preoperativo', ondelete='cascade')
@@ -472,24 +474,21 @@ class gestionPresupuestoPreoperativoIndirectos(models.Model):
     budget_id = fields.Many2one(comodel_name='product.budget.item', string='Partida')
     budget_domain = fields.Char(readonly=True, store=False, compute=_compute_domain_budget)
     name = fields.Char(string='Descripción de Trabajos Iniciales', required=True)
-    amount_budgeted = fields.Float(string='Monto Presupuestado Autorizado', required=True)
-    # Revisar que se necesita para importes se ne
-    """amount_committed = fields.Float(string='Monto Comprometido (OC)', compute='_compute_amounts', store=True)
-    amount_incurred = fields.Float(string='Monto Real Incurrido', compute='_compute_amounts', store=True)
-    amount_available = fields.Float(string='Saldo Disponible Remanente', compute='_compute_amounts', store=True) """
+    tipo_insumo_id = fields.Many2one('product.tipo.insumo', string='Tipo de insumo', related='product_id.product_tmpl_id.tipo_insumo_id', store=True, 
+        index=True)
+    amount_committed = fields.Float(string='Monto Comprometido (OC)', compute='_compute_amounts', store=True) #Orden de venta
+    amount_incurred = fields.Float(string='Monto Real Incurrido', compute='_compute_amounts', store=True) #Facturación
     is_transferred = fields.Boolean(string='Partida Trasladada / Conciliada', default=False)
 
-    """@api.onchange('amount_budgeted')
+    @api.onchange('amount_committed', 'amount_incurred')
     def _compute_amounts(self):
         for line in self:
             committed = 0.0
             incurred = 0.0
-            if line.analytic_id:
-                _logger.warning('Aqui 321..........')
+            #Revisar la consolidación
+            """if line.analytic_id:
                 po_lines = self.env['purchase.order.line'].search([('analytic_distribution', 'like', str(line.analytic_id.id)), 
                     ('order_id.state', 'in', ['purchase', 'done'])])
-                committed = sum(po_lines.mapped('price_subtotal'))
+                committed = sum(po_lines.mapped('price_subtotal')) """
             line.amount_committed = committed
-            _logger.warning('Aqui 326..........')
-            line.amount_incurred = incurred            
-            line.amount_available = line.amount_budgeted - line.amount_committed """
+            line.amount_incurred = incurred

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_load_budget_from" model="ir.ui.view">
+        <field name="name">view.load.budget.from</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sales_extra.view_load_price_unit_from"/>
+
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_create_advance_invoice']" position="after">
+                <button name="action_presupuesto" string="Presupuesto Kontrol" type="object" class="btn-primary" invisible="not opportunity_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
