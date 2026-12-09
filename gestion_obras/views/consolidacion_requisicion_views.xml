@@ -20,11 +20,12 @@
                 <attribute name="statusbar_visible">draft,in_approval,approved,sent_purchase</attribute>
             </xpath>
             <xpath expr="//field[@name='project_id']" position="attributes">
-                <attribute name="string">Proyecto Global</attribute>
+                <attribute name="string">Obra / Contrato</attribute>
                 <attribute name="required">1</attribute>
                 <attribute name="readonly">state != 'draft'</attribute>
             </xpath>
             <xpath expr="//field[@name='project_id']" position="after">
+                <field name="proyecto_global_id" readonly="1" invisible="not proyecto_global_id"/>
                 <field name="tipo_requerimiento" readonly="1" widget="badge" decoration-warning="tipo_requerimiento == 'extraordinario'"/>
                 <field name="orden_cambio_id" invisible="tipo_requerimiento != 'extraordinario'" readonly="state == 'sent_purchase'"
                        groups="requisition_residents.group_costos,gestion_obras.group_tc_budget_control" options="{'no_create': True}"/>

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión de Obras',
-    'version': '18.0.1.2.0',
+    'version': '18.0.1.3.0',
     'summary': 'Contratos y subcontratos de obra con candado de expediente digital',
     'sequence': 165,
     'description': """
@@ -41,7 +41,6 @@ Submódulos de esta versión:
         'wizard/consolidacion_crear_rfq_views.xml',
         'data/consolidacion_base_automation.xml',
         # T0121 Candado e Integración con el Módulo de Compras
-        'views/interceptor_presupuestal_views.xml',
     ],
     # 'demo': ['data/kontrol_analitica_demo.xml',],
     'pre_init_hook': 'pre_init_hook',

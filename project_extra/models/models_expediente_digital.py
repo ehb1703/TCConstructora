@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 # T0136 - Arquitectura de Carpetas y Expediente Digital de Obras (en project_extra por indicación de Gaby, 3-dic-2026).
+# Las herencias de documents.document, project.blocks y project.project del expediente viven en models_documents_document.py
+# y models_project.py (revisión de Gaby: un modelo heredado en un solo archivo por módulo).
 # Jerarquía: Expedientes Digitales de Obra > Bloque (project.blocks = "Proyecto Global" del documento) > Contrato (la carpeta de
 # documentos que ya tiene cada proyecto = "Frente / Bloque / Contrato") > 7 subcarpetas estandarizadas.
 # Trazabilidad: gestion_obras agrega la regla 1 de archivado (requisición extraordinaria de T0135) heredando ir.attachment.
@@ -164,124 +166,6 @@ class ExpedienteDigital(models.AbstractModel):
         for proyecto in self.env['project.project'].sudo().search([('account_id', '!=', False)]):
             self.carpeta_proyecto(proyecto)
         self.sincronizar_permisos()
-
-
-class DocumentsDocument(models.Model):
-    _inherit = 'documents.document'
-
-    expediente_tipo = fields.Selection(TIPOS, string='Nivel del expediente', copy=False, index=True)
-    expediente_subcarpeta = fields.Selection(SUBCARPETAS, string='Subcarpeta del expediente', copy=False)
-    expediente_project_id = fields.Many2one('project.project', string='Contrato', copy=False, index=True)
-    expediente_block_id = fields.Many2one('project.blocks', string='Bloque', copy=False)
-    expediente_origen_id = fields.Many2one('ir.attachment', string='Adjunto de origen', copy=False, index=True,
-        help='Adjunto del registro del ERP del que se archivó esta copia (requisición, orden de compra).')
-
-    def _expediente_validar_estructura(self):
-        if self.filtered('expediente_tipo') and not (self.env.context.get('expediente_estructura') or es_direccion(self.env)):
-            raise UserError(_('La estructura del expediente digital de obra (carpeta raíz, bloques, contratos y sus 7 subcarpetas) solo la '
-                              'modifica Dirección: no se puede renombrar, mover, archivar ni eliminar.'))
-
-    def _expediente_validar_congelados(self, vals=None):
-        """Inalterabilidad (estimaciones aprobadas y obras terminadas). El bloqueo nativo de Odoo exime a los 'Documentos / Administrador'
-        (27 de 28 residentes en prod lo son): un documento bloqueado por el sistema solo lo cambia Dirección o el administrador del sistema."""
-        if vals is not None and not (CAMPOS_CONGELADOS & set(vals)):
-            return
-        sistema = self.env.ref('base.user_root')
-        congelados = self.filtered(lambda d: d.lock_uid == sistema and d.type != 'folder')
-        if congelados and not es_direccion(self.env):
-            raise UserError(_('El documento "%s" está congelado (aprobado por supervisión u obra terminada): no se puede modificar, mover, '
-                              'archivar, eliminar ni desbloquear. Solo Dirección puede hacerlo.') % congelados[0].name)
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        documentos = super().create(vals_list)
-        documentos._expediente_congelar_aprobados()
-        return documentos
-
-    def write(self, vals):
-        if CAMPOS_ESTRUCTURA & set(vals):
-            self._expediente_validar_estructura()
-        self._expediente_validar_congelados(vals)
-        res = super().write(vals)
-        if 'tag_ids' in vals:
-            self._expediente_congelar_aprobados()
-        return res
-
-    def unlink(self):
-        self._expediente_validar_estructura()
-        self._expediente_validar_congelados()
-        return super().unlink()
-
-    def _expediente_congelar_aprobados(self):
-        """Un documento con la etiqueta 'Aprobado por Supervisión' queda bloqueado por el sistema (ver _expediente_validar_congelados)."""
-        aprobado = self.env.ref(ETIQUETA_APROBADO, raise_if_not_found=False)
-        if aprobado:
-            por_bloquear = self.filtered(lambda d: d.type != 'folder' and aprobado in d.tag_ids and not d.lock_uid)
-            if por_bloquear:
-                por_bloquear.sudo().write({'lock_uid': self.env.ref('base.user_root').id})
-
-
-class ProjectBlocksExpediente(models.Model):
-    _inherit = 'project.blocks'
-
-    expediente_carpeta_id = fields.Many2one('documents.document', string='Carpeta del expediente', copy=False, readonly=True)
-
-    def write(self, vals):
-        res = super().write(vals)
-        if 'block_id' in vals:
-            # el nombre de la carpeta sigue al del bloque
-            for bloque in self.filtered('expediente_carpeta_id'):
-                bloque.expediente_carpeta_id.sudo().with_context(expediente_estructura=True).name = bloque.display_name
-        return res
-
-
-class ProjectProjectExpediente(models.Model):
-    _inherit = 'project.project'
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        proyectos = super().create(vals_list)
-        # los proyectos nuevos quedan dentro del expediente digital (su carpeta la crea Documentos en 'Projects')
-        for proyecto in proyectos.filtered('account_id'):
-            self.env['expediente.digital'].carpeta_proyecto(proyecto)
-        return proyectos
-
-    def _expediente_terminadas(self):
-        # la etapa se lee con permisos de sistema: stage_id solo lo leen quienes 'Usan etapas en el proyecto' (hallazgo 28-nov)
-        if 'stage_id' not in self._fields:
-            return self.browse()
-        return self.filtered(lambda p: p.sudo().stage_id.with_context(lang='es_MX').name == ETAPA_TERMINADA)
-
-    def write(self, vals):
-        terminadas_antes = self._expediente_terminadas() if 'stage_id' in vals else self.browse()
-        res = super().write(vals)
-        if 'block_id' in vals or 'account_id' in vals:
-            # cambio de bloque: la carpeta del contrato se mueve a la del bloque nuevo
-            for proyecto in self.filtered('account_id'):
-                self.env['expediente.digital'].carpeta_proyecto(proyecto)
-        if 'stage_id' in vals:
-            (self._expediente_terminadas() - terminadas_antes)._expediente_congelar()
-        return res
-
-    def _expediente_congelar(self):
-        """Contrato Terminado: todos los documentos de su expediente quedan bloqueados (inalterables para auditoría)."""
-        sistema = self.env.ref('base.user_root')
-        for proyecto in self.filtered('documents_folder_id'):
-            documentos = self.env['documents.document'].sudo().search([('id', 'child_of', proyecto.documents_folder_id.id),
-                                                                       ('type', '!=', 'folder'), ('lock_uid', '=', False)])
-            documentos.write({'lock_uid': sistema.id})
-            proyecto.sudo().message_post(body=Markup('<p>%s</p>') % _('Obra Terminada: se congelaron %s documentos de su expediente digital.')
-                                         % len(documentos))
-
-    def action_expediente_digital(self):
-        """Abre Documentos en la carpeta del contrato (con la URL '/odoo/documents?folder_id=' Odoo abría la última carpeta visitada)."""
-        self.ensure_one()
-        carpeta = self.env['expediente.digital'].carpeta_proyecto(self)
-        action = self.env['ir.actions.act_window']._for_xml_id('documents.document_action')
-        action['name'] = _('Expediente digital - %s') % self.name
-        action['domain'] = [('folder_id', 'child_of', carpeta.id)]
-        action['context'] = {'searchpanel_default_folder_id': carpeta.id, 'default_folder_id': carpeta.id}
-        return action
 
 
 class ResUsersExpediente(models.Model):

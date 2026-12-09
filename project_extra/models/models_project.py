@@ -5,6 +5,10 @@ from odoo.tools import config
 import ast
 import logging
 
+from markupsafe import Markup
+
+from .models_expediente_digital import ETAPA_TERMINADA
+
 _logger = logging.getLogger(__name__)
 
 class projectBlocks(models.Model):
@@ -28,6 +32,17 @@ class projectBlocks(models.Model):
     project_ids = fields.One2many(comodel_name='project.project', inverse_name='block_id', string='Proyecto')
     project_count = fields.Integer(compute='_compute_project_count', string='Contratos')
     active = fields.Boolean(default=True)
+
+    # T0136 Expediente digital de obra (antes en models_expediente_digital.py)
+    expediente_carpeta_id = fields.Many2one('documents.document', string='Carpeta del expediente', copy=False, readonly=True)
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'block_id' in vals:
+            # el nombre de la carpeta sigue al del bloque
+            for bloque in self.filtered('expediente_carpeta_id'):
+                bloque.expediente_carpeta_id.sudo().with_context(expediente_estructura=True).name = bloque.display_name
+        return res
 
     def action_view_tasks(self):
         action = self.env['ir.actions.act_window'].with_context(active_id=self.id)._for_xml_id('open_view_project_filter')
@@ -149,6 +164,7 @@ class projectObra(models.Model):
     
 
     def write(self, vals):
+        terminadas_antes = self._expediente_terminadas() if 'stage_id' in vals else self.browse()   # T0136
         if self.stage_id.name == 'Por hacer':
             stage_new = self.env['project.project.stage'].search([('id','=',vals.get('stage_id'))])
             if stage_new.name == 'Cancelada':
@@ -158,8 +174,50 @@ class projectObra(models.Model):
                     if x.requerido:
                         if not x.generado:
                             raise ValidationError('Existen archivos requeridos sin cargar. Favor de realizar la acción antes de continuar.')
-        
-        super(projectObra, self).write(vals)
+        res = super(projectObra, self).write(vals)
+        # T0136: cambio de bloque -> la carpeta del contrato se mueve a la del bloque nuevo; obra Terminada -> expediente congelado
+        if 'block_id' in vals or 'account_id' in vals:
+            for proyecto in self.filtered('account_id'):
+                self.env['expediente.digital'].carpeta_proyecto(proyecto)
+        if 'stage_id' in vals:
+            (self._expediente_terminadas() - terminadas_antes)._expediente_congelar()
+        return res
+
+    # ---- T0136 Expediente digital de obra (antes en models_expediente_digital.py) ----
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        proyectos = super().create(vals_list)
+        # los proyectos nuevos quedan dentro del expediente digital (su carpeta la crea Documentos en 'Projects')
+        for proyecto in proyectos.filtered('account_id'):
+            self.env['expediente.digital'].carpeta_proyecto(proyecto)
+        return proyectos
+
+    def _expediente_terminadas(self):
+        # la etapa se lee con permisos de sistema: stage_id solo lo leen quienes 'Usan etapas en el proyecto' (hallazgo 28-nov)
+        if 'stage_id' not in self._fields:
+            return self.browse()
+        return self.filtered(lambda p: p.sudo().stage_id.with_context(lang='es_MX').name == ETAPA_TERMINADA)
+
+    def _expediente_congelar(self):
+        """Contrato Terminado: todos los documentos de su expediente quedan bloqueados (inalterables para auditoría)."""
+        sistema = self.env.ref('base.user_root')
+        for proyecto in self.filtered('documents_folder_id'):
+            documentos = self.env['documents.document'].sudo().search([('id', 'child_of', proyecto.documents_folder_id.id),
+                                                                       ('type', '!=', 'folder'), ('lock_uid', '=', False)])
+            documentos.write({'lock_uid': sistema.id})
+            proyecto.sudo().message_post(body=Markup('<p>%s</p>') % _('Obra Terminada: se congelaron %s documentos de su expediente digital.')
+                                         % len(documentos))
+
+    def action_expediente_digital(self):
+        """Abre Documentos en la carpeta del contrato (con la URL '/odoo/documents?folder_id=' Odoo abría la última carpeta visitada)."""
+        self.ensure_one()
+        carpeta = self.env['expediente.digital'].carpeta_proyecto(self)
+        action = self.env['ir.actions.act_window']._for_xml_id('documents.document_action')
+        action['name'] = _('Expediente digital - %s') % self.name
+        action['domain'] = [('folder_id', 'child_of', carpeta.id)]
+        action['context'] = {'searchpanel_default_folder_id': carpeta.id, 'default_folder_id': carpeta.id}
+        return action
 
 
 class projectResidentes(models.Model):

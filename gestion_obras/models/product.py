@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import api, models, _
+from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
 
@@ -21,6 +21,11 @@ class ProductProductInsumo(models.Model):
 
 class ProductTemplateInsumo(models.Model):
     _inherit = 'product.template'
+
+    # T0135 Regla 2: precio tope autorizado del insumo (por insumo, no por obra). Se queda en el producto y no en el catálogo de
+    # equivalencias: una equivalencia es un código externo por fuente, sin precio, y un insumo tiene 0..N (decisión 9-dic-2026).
+    precio_limite_frente = fields.Float(string='Precio tope por frente', digits='Product Price',
+        help='Precio unitario máximo autorizado por Costos. Si está en cero se usa el costo del producto.')
 
     @api.constrains('default_code', 'purchase_ok', 'active')
     def _check_referencia_insumo_unica(self):
