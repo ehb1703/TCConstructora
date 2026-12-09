@@ -228,6 +228,15 @@ class CrmLead(models.Model):
             if not record.nombre_interno:
                 record.nombre_interno = record.name
 
+    @api.onchange('fecha_firma')
+    def _contrato_firmado(self):
+        for record in self:
+            if record.fecha_firma:
+                record.contrato_firmado = True
+            record.origen_name = record.origen_id.name if record.origen_id else False
+            if not record.nombre_interno:
+                record.nombre_interno = record.name
+    
     @api.depends('nombre_interno')
     def _compute_obra_creada(self):
         for record in self:
@@ -395,6 +404,7 @@ class CrmLead(models.Model):
                 raise UserError(_('Debe haber al menos dos revisiones hechas por personas distintas para continuar.'))
 
 
+    #Esta funcion se sobreescribe en gestion_obras/models/crm_presupuesto
     def action_advance_stage(self):
         if self.stage_name == 'Inscripción/Compra de bases':
             if self.bases_pay:
@@ -409,6 +419,8 @@ class CrmLead(models.Model):
                 raise ValidationError('Falta agregar el % de anticipo')
             if self.bases_anticipo_porcentaje > 100:
                 raise ValidationError('% de anticipo no valido')
+            if not self.bases_fecha_inicio_trabajos or not self.bases_fecha_terminacion_trabajos:
+                raise ValidationError('Falta agregar el periodo en el que se llevaran a cabo los trabajos.')
 
         if self.stage_name == 'Visita de Obra':
             if not self.visita_acta:
@@ -430,6 +442,11 @@ class CrmLead(models.Model):
                 if self.input_ids and count == 0:
                     raise ValidationError('No se han creado cotizaciones de insumos. '
                                         'Si no es requerido cotizar, marque la casilla "No se necesita cotizar insumos".')
+
+            if self.input_ids:
+                count = len(self.oc_ids.filtered(lambda u: not u.input_ex))
+                if count == 0:
+                    raise ValidationError('Existen insumos pendientes de cargar. Favor de revisar la información.')
 
         if self.stage_name == 'Propuesta Técnica':
             self.check_doctos('tecnica')
@@ -490,6 +507,7 @@ class CrmLead(models.Model):
         oc_new = self._create_oc_async(oc_vals=oc_vals_2)
         return oc_new
 
+    # Se sobreescribe en gestion_obra
     def get_orden_default_values(self, lead=False):
         if not self.partner_id.id:
             raise UserError('No se ha capturado información de contacto')
@@ -1099,7 +1117,7 @@ class CrmLead(models.Model):
                         c += 1
                         if record.empresa_concursante_id.name.upper() != row[0].upper():
                             raise ValidationError('La Empresa concursante no coincide con la empresa del archivo.')
-                        if record.nombre_interno.upper() != row[1].upper():
+                        if record.nombre_interno.upper().strip() != row[1].upper().strip():
                             raise ValidationError('La oportunidad no coincide con el archivo. ')
                         if row[4] != None and row[6] == row[8] == row[10] == None:
                             colpart = 4
@@ -1219,18 +1237,10 @@ class CrmLead(models.Model):
 
     def action_cargar_basicos(self):
         for record in self:
-            if not record.doctobasicos_id:
-                raise ValidationError('Falta agregar el tipo de archivo.')
-
             if not record.combo_ids:
                 raise ValidationError('Cargar primero la información del archivo E09.')
 
-            docto = self.env['documents.document'].search([('res_model','=','crm.lead'), ('res_id','=',record.id), 
-                ('file_extension','in',['xlsx', 'xls', 'xlsm']), '|', '|', ('name','ilike','E10 B'), ('name','ilike','Economico 10 A'), 
-                ('name','ilike','ECO 10 B')])
-            if not docto:
-                raise ValidationError('El documento E10 no se encuentra cargado, favor de revisar la documentación.')
-
+            docto = self.env['documents.document'].search([('id','=',self.doctomatriz_nombre.id)])
             if record.basico_ids:
                 raise ValidationError('Ya hay información cargada. En caso de ser necesario volver a cargar debe eliminarlos.')
 
@@ -1242,93 +1252,60 @@ class CrmLead(models.Model):
 
     def __leer_carga_basico(self, docto):
         for record in self:
-            if not record.doctobasicos_id:
-                raise ValidationError('Se debe de seleccionar el tipo de documento a cargar')
-
-            for x in record.doctobasicos_id:
-                inicio = x.inicio_datos
-                for y in x.configdoc_ids:
-                    if y.no_columna != '*':
-                        if y.columna == 'concepto':
-                            conc = int(y.no_columna) - 1
-                        if y.columna == 'codigo':
-                            cod = int(y.no_columna) - 1
-                        if y.columna == 'descripcion':
-                            desc = int(y.no_columna) - 1
-                        if y.columna == 'unidad':
-                            uni = int(y.no_columna) - 1
-                        if y.columna == 'precio_unitario':
-                            prec = int(y.no_columna) - 1
-                        if y.columna == 'cantidad':
-                            qty = int(y.no_columna) - 1
-                        if y.columna == 'importe':
-                            imp = int(y.no_columna) - 1
-                if x.docto_rel:
-                    iniciorel = x.docto_rel.inicio_datos
-                    for y in x.docto_rel.configdoc_ids:
-                        if y.no_columna != '*':
-                            if y.columna == 'codigo':
-                                codrel = int(y.no_columna) - 1
-                            if y.columna == 'descripcion':
-                                descrel = int(y.no_columna) - 1
-                            if y.columna == 'unidad':
-                                unirel = int(y.no_columna) - 1
-                            if y.columna == 'precio_unitario':
-                                precrel = int(y.no_columna) - 1
-
-            doctos = self.env['documents.document'].search([('res_model','=','crm.lead'), ('res_id','=',record.id), 
-                ('file_extension','in',['xlsx', 'xls', 'xlsm']), ('name','ilike','10 Relac')])
-            attachment = doctos.attachment_id
-            decoded_data = base64.b64decode(attachment.datas)
-            workbook = openpyxl.load_workbook(filename=io.BytesIO(decoded_data), data_only=True)
-            sheet = workbook.active
-            registros = []
-            contador = 1
-            for row in sheet.iter_rows(values_only=True):
-                if contador < inicio:
-                    contador += 1
-                    continue
-
-                if row[codrel] == None:
-                    continue
-
-                registro = {'col1': row[cod], 'col2': row[desc], 'col3': row[uni], 'col4': row[prec]}
-                registros.append((0, 0, registro))
-            record.write({'relacion_ids': registros})
-
+            conc = 0
+            cod = 2
+            desc = 3
+            uni = 4
+            prec = 5
+            qty = 6
+            imp = 7
+            codrel = 0
+            descrel = 1
+            unirel = 2
+            precrel = 3
             attachment = docto.attachment_id
             decoded_data = base64.b64decode(attachment.datas)
             workbook = openpyxl.load_workbook(filename=io.BytesIO(decoded_data), data_only=True)
-            sheet = workbook.active
+            if 'Relacion' in workbook.sheetnames:
+                sheet = workbook['Relacion']
+            else:
+                raise ValueError(f'No existe la hoja Relacion')
+
             registros = []
             contador = 1
             for row in sheet.iter_rows(values_only=True):
-                if contador < inicio:
+                row = tuple(c.strip() if isinstance(c, str) else c for c in row)
+                if contador == 1:
                     contador += 1
-                    continue
+                else:
+                    if row[codrel] != None:
+                        registro = {'col1': row[codrel], 'col2': row[descrel], 'col3': row[unirel], 'col4': row[precrel]}
+                        registros.append((0, 0, registro))
+            
+            record.write({'relacion_ids': registros})
+            if 'Basicos' in workbook.sheetnames:
+                sheet = workbook['Basicos']
+            else:
+                raise ValueError(f'No existe la hoja Basicos')
 
-                if row[conc] == None or row[conc].replace(' ', '') == '':
-                    continue
-
-                relacion = self.env['crm.basico.relacion'].search([('lead_id','=',record.id), ('col1','=',row[conc])])
-                if relacion:
-                    relacion_id = relacion
-                    basico = row[conc]
-                    continue
-
-                if row[qty] == None:
-                    continue
-                if len(str(row[qty]).replace(' ', '')) == 0:
-                    continue
-                if not isinstance(row[imp], (int, float)):
-                    continue
-                
-                registro = {'relacion_id': relacion_id.id, 'col1': row[cod], 'col2': row[desc], 'col3': row[uni], 'col4': row[prec], 'col5': row[qty], 
-                    'col6': row[imp], 'basico': basico}
-                registros.append((0, 0, registro))
+            registros = []
+            contador = 1
+            for row in sheet.iter_rows(values_only=True):
+                row = tuple(c.strip() if isinstance(c, str) else c for c in row)
+                if contador == 1:
+                    contador += 1
+                else:
+                    relacion = self.env['crm.basico.relacion'].search([('lead_id','=',record.id), ('col1','=',row[conc])])
+                    if relacion:
+                        relacion_id = relacion
+                        basico = row[conc]
+                        registro = {'relacion_id': relacion_id.id, 'col1': row[cod], 'col2': row[desc], 'col3': row[uni], 'col4': row[prec], 'col5': row[qty], 
+                            'col6': row[imp], 'basico': basico}
+                        registros.append((0, 0, registro))
             record.write({'basico_ids': registros})
 
 
+    # crm catalogo_tc
     def action_generar_basicos(self):
         count = len(self.basico_ids.filtered(lambda u: not u.combo_ex))
         if count == 0:
@@ -1348,13 +1325,9 @@ class CrmLead(models.Model):
 
     def action_cargar_combo(self):
         for record in self:
-            if not record.doctomatriz_id:
-                raise ValidationError('Falta agregar el tipo de archivo.')
-
-            docto = self.env['documents.document'].search([('res_model','=','crm.lead'), ('res_id','=',record.id), 
-                ('file_extension','in',['xlsx', 'xls', 'xlsm']), '|', '|', ('name','ilike','E09'), ('name','ilike','Economico 9'), ('name','ilike','ECO 09')])
+            docto = self.env['documents.document'].search([('id','=',self.doctomatriz_nombre.id)])
             if not docto:
-                raise ValidationError('El documento E09 no se encuentra cargado, favor de revisar la documentación.')
+                raise ValidationError('El documento no se encuentra cargado, favor de revisar la documentación.')
 
             if record.combo_ids:
                 raise ValidationError('Ya hay información cargada. En caso de ser necesario volver a cargar debe eliminarlos.')
@@ -1367,53 +1340,32 @@ class CrmLead(models.Model):
 
     def __leer_carga_combo(self, docto):
         for record in self:
-            if not record.doctomatriz_id:
-                raise ValidationError('Se debe de seleccionar el tipo de documento a cargar')
-
-            inicio = record.doctomatriz_id.inicio_datos
-            for x in record.doctomatriz_id.configdoc_ids:
-                if x.no_columna != '*':
-                    if x.columna == 'concepto':
-                        conc = int(x.no_columna) - 1
-                    if x.columna == 'codigo':
-                        cod = int(x.no_columna) - 1
-                    if x.columna == 'descripcion':
-                        desc = int(x.no_columna) - 1
-                    if x.columna == 'unidad':
-                        uni = int(x.no_columna) - 1
-                    if x.columna == 'precio_unitario':
-                        prec = int(x.no_columna) - 1
-                    if x.columna == 'cantidad':
-                        qty = int(x.no_columna) - 1
-                    if x.columna == 'importe':
-                        imp = int(x.no_columna) - 1
+            conc = 0
+            cod = 2
+            desc = 3
+            uni = 4
+            prec = 5
+            qty = 6
+            imp = 7
 
             attachment = docto.attachment_id
             decoded_data = base64.b64decode(attachment.datas)
             workbook = openpyxl.load_workbook(filename=io.BytesIO(decoded_data), data_only=True)
-            sheet = workbook.active
+            sheet = workbook['Matriz']
             registros = []
             contador = 1
             for row in sheet.iter_rows(values_only=True):
-                if contador < inicio:
+                row = tuple(c.strip() if isinstance(c, str) else c for c in row)
+                if contador == 1:
                     contador += 1
-                    continue
-
-                concepto = self.env['crm.concept.line'].search([('lead_id','=',record.id), ('concept_id.default_code','=',row[conc])])
-                if concepto:
-                    concept_id = concepto
-                    continue
-
-                if row[qty] == None:
-                    continue
-                if len(str(row[qty]).replace(' ', '')) == 0:
-                    continue
-                if not isinstance(row[imp], (int, float)):
-                    continue
-
-                registro = {'concept_id': concept_id.concept_id.id, 'col1': row[cod], 'col2': row[desc], 'col3': row[uni], 'col4': row[prec], 'col5': '', 
-                    'col6': row[qty], 'col7': row[imp]}
-                registros.append((0, 0, registro))
+                else:
+                    concepto = self.env['crm.concept.line'].search([('lead_id','=',record.id), ('concept_id.default_code','=',row[conc])])
+                    if concepto:
+                        concept_id = concepto
+                        registro = {'concept_id': concept_id.concept_id.id, 'col1': row[cod], 'col2': row[desc], 'col3': row[uni], 'col4': row[prec], 
+                            'col5': '', 'col6': row[qty], 'col7': row[imp], 'indirectos': row[8], 'financiamiento': row[9], 'utilidad': row[10], 
+                            'adicionales': row[11]}
+                        registros.append((0, 0, registro))
             record.write({'combo_ids': registros})
 
 
@@ -1524,9 +1476,10 @@ class CrmLead(models.Model):
 
     def action_genera_ordenventa(self):
         self.ensure_one()
+        if not self.fecha_firma:
+            raise UserError(_('Falta capturar la fecha de firma del contrato.'))
         if self.fecha_firma > self.fecha_limite_firma:
             raise UserError(_('La fecha de firma no puede ser mayor a la fecha límite de firma.'))
-
         if self.importe_contratado <= 0:
             raise UserError(_('Falta capturar el Importe Contratado.'))
 
@@ -1854,6 +1807,10 @@ class crmComboLine(models.Model):
     col5 = fields.Char(string='Op.')
     col6 = fields.Char(string='Cantidad')
     col7 = fields.Char(string='Importe')
+    indirectos = fields.Float(string='Indirectos')
+    financiamiento = fields.Float(string='Financiamiento')
+    utilidad = fields.Float(string='Utilidad')
+    adicionales = fields.Float(string='Adicionales')
     concept_id = fields.Many2one(comodel_name='product.template', string='Concepto de cobro')
     combo_ex = fields.Boolean(string='Combo relacionado', default=False)
 
