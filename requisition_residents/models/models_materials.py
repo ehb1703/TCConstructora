@@ -30,10 +30,12 @@ class requisitionMaterials(models.Model):
     @api.model
     def _search(self, domain, offset=0, limit=None, order=None):
         user = self.env.user
-        ve_todas = (
-            user.has_group('requisition_residents.group_requisition_admin')
-            or user.has_group('requisition_residents.group_materials_view_all')
-        )
+        # Solo el residente se limita a lo que capturó. Quien procesa las requisiciones (Costos autoriza, Encargado revisa, Compras
+        # consolida) las ve todas aunque también tenga Captura. Hallazgo e2e 8-dic-2026: el comprador real (con Captura) veía 0 de 20
+        # requisiciones y no podía consolidar (en Odoo 18 este filtro también aplica al LEER un registro: "registros restringidos").
+        ve_todas = any(user.has_group(g) for g in (
+            'requisition_residents.group_requisition_admin', 'requisition_residents.group_materials_view_all',
+            'requisition_residents.group_costos', 'requisition_residents.group_encargado', 'purchase.group_purchase_user'))
         if not ve_todas and user.has_group('requisition_residents.group_requisition_capture'):
             domain = list(domain) + [('create_uid', '=', user.id)]
         return super()._search(domain, offset=offset, limit=limit, order=order)

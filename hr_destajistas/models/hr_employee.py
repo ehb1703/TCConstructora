@@ -28,11 +28,14 @@ class HrEmployeeDestajista(models.Model):
         help='Residente de la obra al que reporta el destajista.')
     destajo_obra_id = fields.Many2one('project.project', string='Obra asignada', compute='_compute_destajo_obra', store=True)
     destajo_obra_direccion = fields.Char(string='Dirección de la obra', compute='_compute_destajo_obra_direccion')
-    # Datos del destajista sin el candado de RRHH de los campos nativos: el grupo Destajistas los captura y consulta solo en destajistas
+    # Datos del destajista sin el candado de RRHH de los campos nativos: el grupo Destajistas los captura y consulta solo en destajistas.
+    # Hallazgo e2e 8-dic-2026: se leen con sudo, así que SIN 'groups' cualquier usuario interno veía CURP/NSS/cuenta por URL o consulta.
+    # Ahora solo RH y Destajistas (igual que los campos nativos l10n_mx_curp / ssnid / bank_account_id).
     destajo_numero = fields.Char(string='Número de checador', compute='_compute_destajo_datos')
-    destajo_curp = fields.Char(string='CURP', compute='_compute_destajo_datos', inverse='_inverse_destajo_curp')
-    destajo_nss = fields.Char(string='NSS', compute='_compute_destajo_datos', inverse='_inverse_destajo_nss')
-    destajo_cuenta_id = fields.Many2one('res.partner.bank', string='Cuenta bancaria', compute='_compute_destajo_datos', inverse='_inverse_destajo_cuenta')
+    destajo_curp = fields.Char(string='CURP', compute='_compute_destajo_datos', inverse='_inverse_destajo_curp', groups='hr.group_hr_user,hr_destajistas.group_destajistas')
+    destajo_nss = fields.Char(string='NSS', compute='_compute_destajo_datos', inverse='_inverse_destajo_nss', groups='hr.group_hr_user,hr_destajistas.group_destajistas')
+    destajo_cuenta_id = fields.Many2one('res.partner.bank', string='Cuenta bancaria', compute='_compute_destajo_datos', inverse='_inverse_destajo_cuenta',
+        groups='hr.group_hr_user,hr_destajistas.group_destajistas')
     # T0140 R6: periodos como empleado o destajista de la misma persona (misma ficha, sin duplicar)
     modalidad_ids = fields.One2many('hr.modalidad.laboral', 'employee_id', string='Historial de modalidades')
 

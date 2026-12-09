@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Destajistas TC',
-    'version': '18.0.1.2.0',
+    'version': '18.0.1.2.1',
     'summary': 'Registro de destajistas de obra, checadores y reporte de asistencias, separados del padrón de empleados y fuera de nómina',
     'sequence': 167,
     'description': """
