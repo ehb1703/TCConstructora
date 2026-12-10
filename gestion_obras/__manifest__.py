@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión de Obras',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.2.0',
     'summary': 'Contratos y subcontratos de obra con candado de expediente digital',
     'sequence': 165,
     'description': """
@@ -16,8 +16,8 @@ Submódulos de esta versión:
 - Matriz jerárquica de autorizaciones: niveles 1 a 4, candados de aprobación y ordenación exclusiva de pagos.
     """,
     'category': 'Gestión de Obras',
-    'depends': ['base', 'mail', 'account', 'analytic', 'purchase', 'hr_timesheet', 'sale_timesheet', 'stock_analytic', 'account_batch_payment', 'project_extra',
-        'catalogo_tc'],
+    'depends': ['base', 'mail', 'account', 'analytic', 'purchase', 'hr_timesheet', 'sale_timesheet', 'stock_analytic', 'account_batch_payment', 
+        'project_extra', 'catalogo_tc', 'requisition_residents', 'base_automation'],
     'data': [
         'security/res_groups.xml',
         'security/ir.model.access.csv',
@@ -29,6 +29,7 @@ Submódulos de esta versión:
         'views/gestion_obra_contrato_views.xml',
         'views/gestion_obra_presupuesto_views.xml',
         'views/crm_presupuesto_views.xml',
+        'views/sales_presupuesto_views.xml',
         'views/gestion_obra_modificacion_views.xml',
         'views/project_task_views.xml',
         'views/pagos_views.xml',

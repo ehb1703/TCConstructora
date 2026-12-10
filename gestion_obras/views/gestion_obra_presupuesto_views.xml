@@ -96,6 +96,9 @@
                                     <field name="financiamiento"/>
                                     <field name="utilidad"/>
                                     <field name="adicionales"/>
+                                    <field name="total" sum="Total"/>
+                                    <field name="monto_modificaciones" sum="Modificaciones"/>
+                                    <field name="monto_control" sum="Control"/>
                                 </list>
                             </field>
                         </page>
@@ -113,8 +116,6 @@
                                     <field name="cantidad_base"/>
                                     <field name="precio_unitario_base"/>
                                     <field name="monto_total_partida" sum="Base"/>
-                                    <!--field name="monto_modificaciones" sum="Modificaciones"/>
-                                    <field name="monto_control" sum="Control"/-->
                                     <field name="indirecto"/>
                                     <field name="financiamiento"/>
                                     <field name="utilidad"/>

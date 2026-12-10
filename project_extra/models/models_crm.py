@@ -155,6 +155,7 @@ class CrmLead(models.Model):
     contrato_firmado = fields.Boolean('Contrato firmado')
     contrato_documento = fields.Binary('Contrato', attachment=True)
     contrato_documento_name = fields.Char('Nombre del contrato')
+    no_contrato = fields.Char(string='Contrato')
     importe_contratado = fields.Float('Importe contratado', tracking=True)
     importe_anticipo = fields.Float('Importe anticipo', compute='_compute_importe_anticipo', store=True, readonly=True)
     rupc_siop = fields.Char('RUPC. SIOP', size=50)

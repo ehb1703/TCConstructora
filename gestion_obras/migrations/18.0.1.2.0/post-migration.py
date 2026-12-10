@@ -28,8 +28,8 @@ BEGIN
     SELECT analytic_id, coalesce(nombre_interno, name) INTO analiticaid, oportunidad FROM crm_lead WHERE ID = lead; 
     
     INSERT INTO gestion_obra_presupuesto (CREATE_UID, WRITE_UID, CREATE_DATE, WRITE_DATE, OBRA_ID, PREOPERATIVO_ID, ANALYTIC_ID, STATE, BASE_ID, NAME, 
-        COMPANY_ID, MONTO_BASE_ORIGINAL, )
-         VALUES (usuario, usuario, NOW(), NOW(), obraid, preoperativoid, analiticaid, 'draft', baseid, oportunidad, companyid)
+        COMPANY_ID, MONTO_BASE_ORIGINAL)
+         VALUES (usuario, usuario, NOW(), NOW(), obraid, preoperativoid, analiticaid, 'draft', baseid, oportunidad, companyid, presupuesto)
     RETURNING ID INTO idkontrol;
 
     INSERT INTO gestion_obra_partida (CREATE_UID, WRITE_UID, CREATE_DATE, WRITE_DATE, PRESUPUESTO_ID, BUDGET_ID, CONCEPT_ID, PRODUCT_ID, cantidad_base,
@@ -68,14 +68,21 @@ select po.project_id, po.opportunity_id , pbi.id partida, ccl.concept_id, ce.pro
  order by 3, 4, 11, 6) as t1 left JOIN product_product pp ON t1.product_tmpl_id = pp.product_tmpl_id;
 
     INSERT INTO gestion_obra_kontrol_insumo (PRESUPUESTO_ID, TIPO_INSUMO_ID, IMPORTE, INDIRECTO, FINANCIAMIENTO, UTILIDAD, ADICIONALES, 
-        CREATE_UID, WRITE_UID, CREATE_DATE, WRITE_DATE)
+        CREATE_UID, WRITE_UID, CREATE_DATE, WRITE_DATE, MONTO_MODIFICACIONES, TOTAL, MONTO_CONTROL)
     SELECT idkontrol, tipo_insumo_id, importe, (importe * (indirecto/100)), (importe * (financiamiento/100)), (importe * (utilidad/100)), 
-           (importe * (adicionales/100)), usuario, usuario, NOW(), NOW()
+           (importe * (adicionales/100)), usuario, usuario, NOW(), NOW(), 0, 
+           importe + (importe * (indirecto/100)) + (importe * (financiamiento/100)) + (importe * (utilidad/100)) +(importe * (adicionales/100)), 
+           importe + (importe * (indirecto/100)) + (importe * (financiamiento/100)) + (importe * (utilidad/100)) +(importe * (adicionales/100))
       FROM (SELECT pt.tipo_insumo_id, indirecto, financiamiento, utilidad, adicionales, sum(cantidad_concepto * monto_total_partida) IMPORTE
       FROM gestion_obra_partida gop JOIN product_product pp ON gop.PRODUCT_ID = pp.id JOIN product_template pt ON pp.product_tmpl_id = pt.id 
      WHERE presupuesto_id = idkontrol GROUP BY 1, 2, 3, 4, 5) as t1;
 
     UPDATE gestion_obra_presupuesto_preoperativo SET project_id = obraid WHERE id = preoperativoid;
+
+    UPDATE gestion_obra_presupuesto gop SET monto_presupuesto_control = t1.presupuesto 
+      FROM (SELECT presupuesto_id, sum(importe) + sum(indirecto) + sum(financiamiento) + sum(utilidad) + sum(adicionales) presupuesto 
+              FROM gestion_obra_kontrol_insumo goki WHERE goki.PRESUPUESTO_ID = idkontrol GROUP BY 1) as t1
+     WHERE gop.ID = t1.presupuesto_id;
      
     RETURN 'OK';
 END;

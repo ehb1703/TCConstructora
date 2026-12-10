@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+import json
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -8,15 +9,33 @@ _logger = logging.getLogger(__name__)
 class purchaseOrderInherit(models.Model):
     _inherit = 'purchase.order'
 
+    @api.depends('block_id')
+    def _compute_domain_obra(self):
+        lista = []
+        for record in self:
+            if record.block_id:
+                for rec in record.block_id.project_ids:
+                    lista.append(rec.id)
+            else:
+                registro = self.env['project.project'].search([])
+                for rec in registro:
+                    lista.append(rec.id)
+
+            record.obra_domain = json.dumps([('id', 'in', lista)])
+
+
     lead_id = fields.Many2one('crm.lead', string='Oportunidad')
     partner_id = fields.Many2one(required=False)  # Solicitud de cotización puede existir sin proveedor; obligatorio al confirmar (button_confirm)
     type_purchase = fields.Selection(selection=[('bases','Bases de Licitación'), ('ins', 'Insumos'), ('esp', 'Trabajos especiales')],
-            string='Tipo de movimiento')
+            string='Tipo de Compra')
     empresa_solicitante = fields.Many2one('res.partner', string='Empresa solicitante', compute='_compute_empresa_solicitante', store=False)
     bitacora_ids = fields.One2many('purchase.order.bitacora', 'order_id', string='Bitácora')
     folder_id = fields.Many2one('documents.document', string='Carpeta de documentos', readonly=True)
     comprador_id = fields.Many2one('hr.employee', string='Comprador', domain="[('department_id.name', 'ilike', 'compras')]",
         help='Persona de Compras que gestiona esta solicitud. Al asignarla se registra en la bitácora y en Consulta de asignación.')
+    block_id = fields.Many2one('project.blocks', string='Bloque')
+    obra_domain = fields.Char(readonly=True, store=False, compute=_compute_domain_obra)
+    no_contrato = fields.Char(string='No. de Contrado')
 
     STATES_LABELS = {'draft': 'Solicitud de cotización', 'sent': 'Solicitud de cotización enviada', 'purchase': 'Orden de compra', 'done': 'Bloqueado',
         'cancel': 'Cancelado'}
@@ -28,6 +47,15 @@ class purchaseOrderInherit(models.Model):
                 order.empresa_solicitante = order.lead_id.empresa_concursante_id.partner_id
             else:
                 order.empresa_solicitante = False
+
+    @api.onchange('project_id', 'lead_id')
+    def onchange_name(self):
+        no_contrato = ''
+        if self.project_id:
+            no_contrato = self.project_id.lead_id.no_contrato
+        if self.lead_id:
+            no_contrato = self.lead_id.no_contrato
+        self.no_contrato = no_contrato
 
     def get_empresa_reporte(self):
         self.ensure_one()
@@ -94,8 +122,13 @@ class purchaseOrderInherit(models.Model):
             folder = self.env['documents.document'].sudo().create({'name':name, 'type':'folder', 'folder_id':parent_id, 'access_internal': 'edit'})
         return folder
 
+    def _expediente_es_de_obra(self):
+        return bool(self.project_id and self.project_id.account_id)
+
     def _crear_carpeta_documentos(self):
-        for order in self:
+        # T0136: la carpeta COMPRAS/<orden>/FACTURAS queda solo para órdenes sin obra; los comprobantes de las órdenes de obra se
+        # archivan en el expediente digital del contrato (07. Comprobantes Fiscales y Facturación)
+        for order in self.filtered(lambda o: not o._expediente_es_de_obra()):
             compras_folder = self.env['documents.document'].sudo().search([('type', '=', 'folder'), ('name', '=', 'COMPRAS'), ('folder_id', '=', False),],
                 limit=1)
             if not compras_folder:
@@ -116,19 +149,21 @@ class purchaseOrderInherit(models.Model):
 
     def action_ver_documentos(self):
         self.ensure_one()
-        if not self.folder_id:
-            self._crear_carpeta_documentos()
-        # Abre la app de Documentos con la carpeta de la solicitud seleccionada (mismo patrón que CRM):
-        # muestra sus subcarpetas (FACTURAS) y permite subir/arrastrar archivos dentro de la carpeta.
-        action = self.env.ref('documents.document_action').read()[0]
-        action['domain'] = [('folder_id', 'child_of', self.folder_id.id)]
-        action['context'] = {
-            'default_folder_id': self.folder_id.id,
-            'searchpanel_default_folder_id': self.folder_id.id,
-            'default_res_model': 'purchase.order',
-            'default_res_id': self.id,
-        }
-        action['name'] = 'Documentos - %s' % (self.name or '')
+        # La acción se lee con _for_xml_id: con env.ref().read() los compradores sin el grupo Proyecto / Usuario recibían 'Error de acceso'
+        action = self.env['ir.actions.act_window']._for_xml_id('documents.document_action')
+        if self._expediente_es_de_obra():
+            # T0136: orden de una obra -> 07. Comprobantes Fiscales y Facturación del expediente digital del contrato
+            carpeta = self.env['expediente.digital'].subcarpeta(self.project_id, '07')
+            action['name'] = 'Expediente digital - %s - %s' % (self.project_id.name, self.name)
+        else:
+            if not self.folder_id:
+                self._crear_carpeta_documentos()
+            carpeta = self.folder_id
+            action['name'] = 'Documentos - %s' % (self.name or '')
+        # Abre la app de Documentos con la carpeta (mismo patrón que CRM) y permite subir/arrastrar archivos dentro de ella
+        action['domain'] = [('folder_id', 'child_of', carpeta.id)]
+        action['context'] = {'default_folder_id': carpeta.id, 'searchpanel_default_folder_id': carpeta.id,
+                             'default_res_model': 'purchase.order', 'default_res_id': self.id}
         return action
 
     def message_post(self, **kwargs):

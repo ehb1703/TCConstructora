@@ -77,8 +77,8 @@ class GestionObraPresupuesto(models.Model):
             aditivas = sum(aplicadas.filtered(lambda m: m.tipo_movimiento in ('aditiva', 'extraordinario')).mapped('monto_total_afectacion'))
             deductivas = sum(aplicadas.filtered(lambda m: m.tipo_movimiento == 'deductiva').mapped('monto_total_afectacion'))
             rec.monto_aditivas_acum = aditivas
-            rec.monto_deductivas_acum = deductivas
-            rec.monto_presupuesto_control = sum(aplicadas.filtered(lambda m: m.tipo_movimiento == 'deductiva').mapped('monto_total_afectacion'))
+            rec.monto_deductivas_acum = deductivas * -1            
+            rec.monto_presupuesto_control = sum(rec.tipo_ids.mapped('total')) + sum(aplicadas.filtered(lambda m: m.tipo_movimiento in ['deductiva', 'aditiva']).mapped('monto_total_afectacion'))
 
     def _compute_comprometido(self):
         lineas = self.env['purchase.order.line'].sudo().search([('order_id.state', 'in', ('purchase', 'done')), ('analytic_distribution', '!=', False)])
@@ -160,6 +160,13 @@ class GestionObraPresupuesto(models.Model):
         return {'type': 'ir.actions.act_window', 'name': _('Modificaciones'), 'res_model': 'gestion.obra.modificacion',
                 'view_mode': 'list,form', 'domain': [('presupuesto_id', '=', self.id)], 'context': {'default_presupuesto_id': self.id}}
 
+    def calcula_insumos(self):
+        self.env.cr.execute('''UPDATE gestion_obra_kontrol_insumo goki SET monto_modificaciones = t1.monto, monto_control = goki.total + t1.monto
+            FROM (SELECT presupuesto_id, tipo_id, sum(monto_efecto) monto 
+                FROM gestion_obra_modificacion gom JOIN gestion_obra_modificacion_linea goml ON gom.id = goml.modificacion_id 
+                WHERE gom.presupuesto_id = ''' + str(self.id) + ''' GROUP BY 1, 2) as t1 
+            WHERE goki.PRESUPUESTO_ID = t1.PRESUPUESTO_ID AND goki.TIPO_INSUMO_ID = t1.tipo_id;''')
+
 
 class GestionObraPartida(models.Model):
     _name = 'gestion.obra.partida'
@@ -199,7 +206,7 @@ class GestionObraPartida(models.Model):
     financiamiento = fields.Float(string='% Costos de Financiamiento')
     utilidad = fields.Float(string='% Utilidad')
     adicionales = fields.Float(string='% Cargos adicionales')
-    basico = fields.Char(strig='Básico')
+    basico = fields.Char(string='Básico')
 
     @api.depends('cantidad_base', 'precio_unitario_base')
     def _compute_monto(self):
@@ -250,7 +257,19 @@ class GestionObraTipoInsumo(models.Model):
     financiamiento = fields.Float(string='Costos de Financiamiento')
     utilidad = fields.Float(string='Utilidad')
     adicionales = fields.Float(string='Cargos adicionales')
-    """ linea_ids = fields.One2many('gestion.obra.modificacion.linea', 'partida_id', string='Movimientos')
-    monto_modificaciones = fields.Monetary(string='Modificaciones', compute='_compute_control', store=True,
+    total = fields.Float(string='Total', compute='_compute_importe', store=True)
+    modificacion_ids = fields.One2many('gestion.obra.modificacion.linea', 'tipo_id', string='Movimientos')
+    monto_modificaciones = fields.Float(string='Modificaciones', 
         help='Efecto neto de las aditivas, deductivas, extraordinarios y traspasos autorizados sobre la partida.')
-    monto_control = fields.Monetary(string='Monto Control', compute='_compute_control', store=True) """
+    monto_control = fields.Float(string='Monto Control', compute='_compute_control', store=True)
+    #Faltan las líneas de compras
+
+    @api.depends('importe', 'indirecto', 'financiamiento', 'utilidad', 'adicionales')
+    def _compute_importe(self):
+        for rec in self:
+            rec.total = rec.importe + rec.indirecto + rec.financiamiento + rec.utilidad + rec.adicionales
+
+    @api.depends('total', 'monto_modificaciones')
+    def _compute_control(self):
+        for rec in self:
+            rec.monto_control = rec.total + rec.monto_modificaciones # Falta restar las líneas de compra
