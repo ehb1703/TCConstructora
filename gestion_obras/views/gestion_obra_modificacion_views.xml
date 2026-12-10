@@ -20,6 +20,8 @@
                 <field name="monto_total_afectacion"/>
                 <field name="ampliacion_plazo_dias" optional="show"/>
                 <field name="folio_bitacora" optional="hide"/>
+                <field name="numero_revision" optional="show" string="REV"/>
+                <field name="estado_contractual" optional="hide"/>
                 <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-info="state in ('pending_tech', 'pending_dir')" decoration-danger="state == 'rejected'"/>
             </list>
         </field>
@@ -42,11 +44,20 @@
                     <button name="action_rechazar" string="Rechazar" type="object" invisible="state != 'pending_tech'" groups="gestion_obras.group_tc_budget_control"/>
                     <button name="action_rechazar" string="Rechazar" type="object" invisible="state != 'pending_dir'" groups="gestion_obras.group_tc_director_operativo"/>
                     <button name="action_borrador" string="Regresar a Borrador" type="object" invisible="state != 'rejected'"/>
+                    <!-- T0142: Precios Unitarios aplica el P.U. autorizado del APU -->
+                    <button name="action_registrar_apu" string="Registrar APU" type="object" class="oe_highlight"
+                            invisible="state != 'draft' or not apu_ids" groups="gestion_obras.group_precios_unitarios"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,pending_tech,pending_dir,approved"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_ver_compras" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="not compra_count"
+                                groups="purchase.group_purchase_user">
+                            <field name="compra_count" widget="statinfo" string="Compras"/>
+                        </button>
+                    </div>
                     <div class="oe_title">
-                        <h1><field name="name"/></h1>
+                        <h1><field name="name"/> <span invisible="not numero_revision">· REV <field name="numero_revision" class="oe_inline"/></span></h1>
                     </div>
                     <group>
                         <group>
@@ -61,7 +72,13 @@
                             <field name="ampliacion_plazo_dias" readonly="state != 'draft'"/>
                             <field name="aprobo_tecnico_id" invisible="not aprobo_tecnico_id"/>
                             <field name="aprobo_direccion_id" invisible="not aprobo_direccion_id"/>
+                            <field name="apu_responsable_id" invisible="not apu_responsable_id"/>
+                            <field name="apu_fecha" invisible="not apu_fecha"/>
                         </group>
+                    </group>
+                    <group invisible="state not in ('pending_tech', 'pending_dir', 'rejected')">
+                        <field name="motivo_rechazo" readonly="state not in ('pending_tech', 'pending_dir')"
+                               placeholder="Obligatorio para rechazar: qué se debe corregir"/>
                     </group>
                     <group>
                         <field name="justificacion" placeholder="Memoria descriptiva / justificación técnica" readonly="state != 'draft'"/>
@@ -84,10 +101,46 @@
                                     <field name="descripcion"/>
                                     <field name="cantidad"/>
                                     <field name="precio_unitario"/>
+                                    <field name="porcentaje_indirectos" optional="show"/>
+                                    <field name="porcentaje_utilidad" optional="show"/>
+                                    <field name="costo_directo" optional="show"/>
+                                    <field name="pu_autorizado" optional="show"/>
                                     <field name="monto" sum="Total"/>
                                     <field name="monto_efecto" optional="show"/>
                                 </list>
                             </field>
+                        </page>
+                        <!-- T0142 paso 3: Análisis de Precio Unitario (Precios Unitarios) -->
+                        <page name="apu" string="APU">
+                            <field name="apu_ids" readonly="state != 'draft'" context="{'default_modificacion_id': id}">
+                                <list editable="bottom">
+                                    <field name="modificacion_id" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="linea_id" options="{'no_create': True}"/>
+                                    <field name="tipo_insumo_id" options="{'no_create': True}"/>
+                                    <field name="product_id" options="{'no_create': True}" optional="show"/>
+                                    <field name="descripcion"/>
+                                    <field name="rendimiento"/>
+                                    <field name="costo_unitario"/>
+                                    <field name="importe" sum="Costo directo"/>
+                                </list>
+                            </field>
+                            <field name="observaciones_apu" placeholder="Observaciones técnicas del análisis" readonly="state != 'draft'"/>
+                        </page>
+                        <!-- T0142 paso 6: regularización contractual -->
+                        <page name="contrato" string="Validación contractual">
+                            <group>
+                                <group>
+                                    <field name="tipo_obra_contrato"/>
+                                    <field name="documento_contractual"/>
+                                </group>
+                                <group>
+                                    <field name="folio_contractual"/>
+                                    <field name="estado_contractual"/>
+                                    <field name="fecha_contractual"/>
+                                </group>
+                            </group>
+                            <div class="text-muted">Obra pública: Minuta de Trabajo. Obra privada: Convenio modificatorio / Adendum. Adjunte el documento firmado en la bitácora.</div>
                         </page>
                     </notebook>
                 </sheet>

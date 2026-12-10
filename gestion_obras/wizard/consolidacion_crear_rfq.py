@@ -107,6 +107,7 @@ class CrearRfqConsolidadaWizard(models.TransientModel):
             for linea_oc, g in zip(orden.order_line, grupos_obra):
                 linea_oc.sudo().requisicion_line_ids = [(6, 0, g['lineas'].ids)]
             ordenes |= orden
+        ordenes._avisar_extraordinario()   # T0142 paso 2: aviso a Precios Unitarios y Compras
         for req in requisiciones.sudo():
             # nota automática en la requisición; el comprador solo tiene lectura de las requisiciones
             req._post_html(_('Compras consolidó sus insumos en: ') + ', '.join(ordenes.mapped('name')))

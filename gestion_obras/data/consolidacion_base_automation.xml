@@ -59,6 +59,12 @@ for order in records:
     for line in order.order_line:
         # Obtener el precio tope autorizado del insumo en la cuenta analítica o catálogo base
         precio_limite = line.product_id.precio_limite_frente or line.product_id.standard_price
+        # T0142: con la solicitud extraordinaria/aditiva autorizada, el tope de ese insumo en ESTA orden es el P.U. autorizado (APU)
+        mod = order.modificacion_id.sudo()
+        if line.tipo_requerimiento == 'extraordinario' and mod.state == 'approved':
+            linea_apu = mod.linea_ids.filtered(lambda l: l.product_id == line.product_id)[:1]
+            if linea_apu:
+                precio_limite = linea_apu.precio_unitario
 
         if line.price_unit &gt; precio_limite and not is_cost_manager:
             raise UserError(

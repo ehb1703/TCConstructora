@@ -77,9 +77,18 @@
                     <field name="budget_warning" readonly="1"/>
                 </div>
             </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_solicitar_extraordinario" type="object" string="Solicitar APU / aditiva" class="btn-primary"
+                        invisible="tipo_requerimiento != 'extraordinario' or modificacion_id or state not in ('draft', 'sent')"
+                        groups="gestion_obras.group_precios_unitarios,gestion_obras.group_tc_budget_control"/>
+            </xpath>
             <xpath expr="//field[@name='partner_ref']" position="after">
                 <field name="proyecto_global_id" invisible="not proyecto_global_id"/>
                 <field name="aprobado_direccion" groups="gestion_obras.group_tc_director_general,gestion_obras.group_tc_director_operativo,base.group_system"/>
+                <!-- T0142 -->
+                <field name="tipo_requerimiento" widget="badge" decoration-warning="tipo_requerimiento == 'extraordinario'" invisible="tipo_requerimiento != 'extraordinario'"/>
+                <field name="monto_extraordinario" invisible="tipo_requerimiento != 'extraordinario'"/>
+                <field name="modificacion_id" invisible="tipo_requerimiento != 'extraordinario'" readonly="1"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="before">
                 <field name="requisicion_line_ids" column_invisible="1"/>
