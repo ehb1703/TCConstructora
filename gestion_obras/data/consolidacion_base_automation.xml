@@ -19,9 +19,10 @@
         <field name="state">code</field>
         <field name="code">
 for rec in records:
-    # 1. Validar vinculación obligatoria de Proyecto y Frente/Contrato
-    if not rec.proyecto_global_id:
-        raise UserError("Es obligatorio seleccionar el 'Proyecto Global' para registrar la requisición.")
+    # 1. Validar vinculación obligatoria de Obra y Frente/Contrato. Adaptación (revisión de Gaby, 9-dic-2026): el Proyecto Global es
+    #    el Bloque de la obra y es opcional (no toda obra tiene bloque), así que lo obligatorio es la obra.
+    if not rec.req_id.project_id:
+        raise UserError("Es obligatorio seleccionar la 'Obra / Contrato' para registrar la requisición.")
 
     if not rec.frente_id:
         raise UserError("Es obligatorio asignar el 'Bloque / Frente / Contrato' de destino.")

@@ -18,8 +18,9 @@ class RequisitionMaterials(models.Model):
     # Estados de la especificación (Alcance - Flujo de Aprobaciones)
     state = fields.Selection(selection=[('draft', 'Borrador'), ('in_approval', 'En Autorización'), ('approved', 'Autorizado'),
                                         ('sent_purchase', 'Enviado a Compras')], string='Estatus', default='draft', tracking=True)
-    # Catálogo de campos: Proyecto Global (encabezado). Es la misma obra de la requisición.
-    proyecto_global_id = fields.Many2one('project.project', string='Proyecto Global', related='project_id', store=True, readonly=False,
+    # Catálogo de campos: Proyecto Global = Bloque (project.blocks) de la obra (revisión de Gaby, 9-dic-2026). Opcional: hoy no toda
+    # obra tiene bloque y la obra nueva del CRM no lo asigna; la consolidación trata la obra sin bloque como su propio grupo.
+    proyecto_global_id = fields.Many2one('project.blocks', string='Proyecto Global', related='project_id.block_id', store=True,
         help='Identifica la obra o desarrollo general que agrupa frentes o contratos independientes.')
     # Regla 3: la requisición es extraordinaria si alguna de sus líneas lo es
     tipo_requerimiento = fields.Selection(TIPOS_REQUERIMIENTO, string='Tipo de Requerimiento', compute='_compute_tipo_requerimiento',
@@ -105,7 +106,8 @@ class RequisitionMaterials(models.Model):
 class RequisitionMaterialsLine(models.Model):
     _inherit = 'requisition.materials.line'
 
-    proyecto_global_id = fields.Many2one(related='req_id.project_id', string='Proyecto Global', store=True)
+    proyecto_global_id = fields.Many2one(related='req_id.project_id.block_id', string='Proyecto Global', store=True)
+    obra_id = fields.Many2one(related='req_id.project_id', string='Obra / Contrato', store=True)
     state = fields.Selection(related='req_id.state', string='Estatus', store=True)
     frente_id = fields.Many2one('account.analytic.account', string='Bloque / Frente / Contrato', index=True,
         help='Define el frente de obra o contrato específico al que se imputa la recepción y el costo del insumo.')

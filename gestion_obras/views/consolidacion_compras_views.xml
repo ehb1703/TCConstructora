@@ -11,6 +11,7 @@
                     <button name="action_crear_rfq" type="object" string="Crear Solicitud de Cotización (RFQ)" class="btn-primary"/>
                 </header>
                 <field name="proyecto_global_id"/>
+                <field name="obra_id"/>
                 <field name="req_id" string="Requisición"/>
                 <field name="frente_id"/>
                 <field name="product_id"/>
@@ -31,13 +32,15 @@
         <field name="arch" type="xml">
             <search string="Insumos por consolidar">
                 <field name="proyecto_global_id"/>
+                <field name="obra_id"/>
                 <field name="product_id"/>
                 <field name="frente_id"/>
                 <field name="req_id" string="Requisición"/>
                 <filter name="ordinarios" string="Ordinarios" domain="[('tipo_requerimiento', '=', 'ordinario')]"/>
                 <filter name="extraordinarios" string="Extraordinarios" domain="[('tipo_requerimiento', '=', 'extraordinario')]"/>
                 <group expand="0" string="Agrupar por">
-                    <filter name="por_proyecto" string="Proyecto Global" context="{'group_by': 'proyecto_global_id'}"/>
+                    <filter name="por_proyecto" string="Proyecto Global (Bloque)" context="{'group_by': 'proyecto_global_id'}"/>
+                    <filter name="por_obra" string="Obra / Contrato" context="{'group_by': 'obra_id'}"/>
                     <filter name="por_insumo" string="Insumo" context="{'group_by': 'product_id'}"/>
                     <filter name="por_frente" string="Bloque / Frente / Contrato" context="{'group_by': 'frente_id'}"/>
                 </group>
@@ -60,23 +63,31 @@
     <menuitem id="menu_requisicion_line_consolidar" name="Requisiciones por consolidar" parent="purchase.menu_procurement_management"
               action="action_requisicion_line_consolidar" sequence="3" groups="purchase.group_purchase_user"/>
 
-    <!-- Orden de compra: Proyecto Global, aprobación de Dirección y el frente de cada línea -->
+    <!-- Orden de compra (una sola herencia del formulario, revisión de Gaby): aviso del candado presupuestal T0121, Proyecto Global
+         (Bloque), aprobación de Dirección y, en las líneas consolidadas, la distribución analítica nativa "obra,frente" en solo lectura -->
     <record id="purchase_order_form_consolidacion" model="ir.ui.view">
         <field name="name">purchase.order.form.consolidacion</field>
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" invisible="not budget_warning or state not in ('draft', 'sent', 'to approve')">
+                    <field name="budget_warning" readonly="1"/>
+                </div>
+            </xpath>
             <xpath expr="//field[@name='partner_ref']" position="after">
                 <field name="proyecto_global_id" invisible="not proyecto_global_id"/>
                 <field name="aprobado_direccion" groups="gestion_obras.group_tc_director_general,gestion_obras.group_tc_director_operativo,base.group_system"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="before">
                 <field name="requisicion_line_ids" column_invisible="1"/>
-                <field name="frente_id" optional="show" readonly="requisicion_line_ids"/>
                 <field name="tipo_requerimiento" optional="hide" readonly="1"/>
                 <field name="motivo" optional="show" readonly="1"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="attributes">
+                <attribute name="readonly">requisicion_line_ids</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='analytic_distribution']" position="attributes">
                 <attribute name="readonly">requisicion_line_ids</attribute>
             </xpath>
         </field>
