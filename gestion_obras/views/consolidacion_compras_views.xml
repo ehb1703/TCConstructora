@@ -18,6 +18,7 @@
                 <field name="product_uom_id"/>
                 <field name="product_qty" sum="Total"/>
                 <field name="tipo_requerimiento" widget="badge" decoration-warning="tipo_requerimiento == 'extraordinario'"/>
+                <field name="motivo"/>
                 <field name="motivo_extraordinario" optional="show"/>
                 <field name="urgencia" optional="show"/>
                 <field name="supplier_ids" widget="many2many_tags" string="Proveedor sugerido" optional="show"/>
@@ -36,6 +37,7 @@
                 <field name="product_id"/>
                 <field name="frente_id"/>
                 <field name="req_id" string="Requisición"/>
+                <field name="motivo"/>
                 <filter name="ordinarios" string="Ordinarios" domain="[('tipo_requerimiento', '=', 'ordinario')]"/>
                 <filter name="extraordinarios" string="Extraordinarios" domain="[('tipo_requerimiento', '=', 'extraordinario')]"/>
                 <group expand="0" string="Agrupar por">

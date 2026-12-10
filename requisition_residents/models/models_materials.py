@@ -73,7 +73,16 @@ class requisitionMaterials(models.Model):
         self.message_post(body=Markup(body), message_type='comment', subtype_xmlid='mail.mt_note')
 
 
+    def _validar_motivo_lineas(self):
+        """T0141: el Motivo de cada insumo es obligatorio para enviar la requisición (también las capturadas antes de T0141)."""
+        for rec in self:
+            sin_motivo = rec.line_ids.filtered(lambda l: not (l.motivo or '').strip())
+            if sin_motivo:
+                raise UserError(_('Capture el Motivo de cada insumo antes de enviar la requisición %(req)s. Falta en: %(ins)s.',
+                                  req=rec.name or '', ins=', '.join(sin_motivo.mapped(lambda l: l.product_id.display_name or '-'))))
+
     def action_send(self):
+        self._validar_motivo_lineas()   # T0141
         emails = set()
         group = self.env.ref('requisition_residents.group_materials_authorize', raise_if_not_found=False)
         if group:
@@ -174,6 +183,20 @@ class requisitionMaterialsLine(models.Model):
     product_uom_id = fields.Many2one(related='product_id.uom_id', string='UdM')
     supplier_ids = fields.Many2many('res.partner', 'materials_supplier_rel', 'materials_id', 'supplier_id', string='Proveedor',  domain="[('is_supplier','=',True)]",)
     motivo = fields.Char(string='Motivo', help='Qué motiva la necesidad de la adquisición.')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        lines._check_motivo()   # @api.constrains no se dispara si 'motivo' no viene en los valores
+        return lines
+
+    @api.constrains('motivo')
+    def _check_motivo(self):
+        # T0141: obligatorio en cada insumo. Constraint (no required=True en la columna): las líneas antiguas sin motivo no rompen la
+        # actualización; esas se detienen al enviar la requisición (_validar_motivo_lineas).
+        for line in self:
+            if not (line.motivo or '').strip():
+                raise ValidationError(_('El Motivo es obligatorio en cada insumo de la requisición (%s).') % (line.product_id.display_name or '-'))
 
 
 class purchaseOrderInherit(models.Model):

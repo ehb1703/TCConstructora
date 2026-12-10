@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Requisiciones',
-    'version': '1.0',
+    'version': '1.1',
     'summary': 'Requisiciones',
     'sequence': 160,
     'description': """

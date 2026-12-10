@@ -148,8 +148,10 @@ class PurchaseOrderLine(models.Model):
     motivo_extraordinario = fields.Text(string='Motivo Extraordinario')
     requisicion_line_ids = fields.Many2many('requisition.materials.line', 'requisicion_materiales_compra_rel', 'compra_line_id',
         'requisicion_line_id', string='Líneas de requisición', copy=False)
-    # T0137 -> Compras: el Motivo que captura obra en cada línea de la requisición se ve, solo lectura, en la cotización y en la orden
-    motivo = fields.Char(string='Motivo', compute='_compute_motivo',
+    # T0137 -> Compras: el Motivo que captura obra en cada línea de la requisición se ve, solo lectura, en la cotización y en la orden.
+    # T0141: guardado, para buscar, agrupar y exportar en Compras y conservarlo aunque cambie el origen. Solo en pantalla: NO se imprime
+    # en la RFQ ni en la OC que recibe el proveedor (decisión de Max, 9-dic-2026: información interna de la obra).
+    motivo = fields.Char(string='Motivo', compute='_compute_motivo', store=True,
         help='Motivo capturado por obra en la requisición de materiales (si la línea consolida varias requisiciones, se listan todos).')
 
     @api.depends('requisicion_line_ids.motivo', 'order_id.materials_id.line_ids.motivo', 'product_id')
@@ -160,6 +162,9 @@ class PurchaseOrderLine(models.Model):
             line.motivo = ' / '.join(dict.fromkeys(m.strip() for m in origen.mapped('motivo') if m and m.strip())) or False
 
     def write(self, vals):
+        # T0141: el Motivo siempre sale de la requisición (es guardado, pero no se edita ni por consulta directa ni por importación)
+        if 'motivo' in vals:
+            vals = {k: v for k, v in vals.items() if k != 'motivo'}
         # Matriz, Jefatura de Compras: "Impedida la alteración de cantidades solicitadas por obra sin adenda"
         if 'product_qty' in vals and not self.env.context.get('permitir_cambio_cantidad'):
             for line in self.filtered('requisicion_line_ids'):

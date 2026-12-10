@@ -56,6 +56,7 @@ class RequisitionMaterials(models.Model):
                 raise UserError(_('Solo se envían a autorización las requisiciones en Borrador.'))
             if not rec.line_ids:
                 raise UserError(_('Agregue al menos un insumo a la requisición.'))
+            rec._validar_motivo_lineas()   # T0141 (este action_send reemplaza al de requisition_residents)
             correos = rec._correos_grupo(GRUPO_COSTOS)
             template = self.env.ref('requisition_residents.mail_tmpl_requisition_materials_solicitud', raise_if_not_found=False)
             try:
@@ -113,7 +114,8 @@ class RequisitionMaterialsLine(models.Model):
         help='Define el frente de obra o contrato específico al que se imputa la recepción y el costo del insumo.')
     tipo_requerimiento = fields.Selection(TIPOS_REQUERIMIENTO, string='Tipo de Requerimiento', default='ordinario', required=True,
         help='Clasifica si la solicitud corresponde a insumos previstos en el catálogo base o a una aditiva/extra.')
-    motivo_tipo = fields.Selection(MOTIVOS, string='Motivo')
+    # T0141: etiqueta distinta del Motivo obligatorio de cada insumo (T0137) para que no haya dos columnas "Motivo"
+    motivo_tipo = fields.Selection(MOTIVOS, string='Tipo de motivo extraordinario')
     motivo_extraordinario = fields.Text(string='Motivo Extraordinario',
         help='Justificación técnica de la necesidad extraordinaria (mínimo 15 caracteres).')
     compra_line_ids = fields.Many2many('purchase.order.line', 'requisicion_materiales_compra_rel', 'requisicion_line_id', 'compra_line_id',
