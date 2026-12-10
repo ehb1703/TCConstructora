@@ -57,7 +57,7 @@
                         </group>
                         <group>
                             <field name="currency_id" invisible="1"/>
-                            <field name="monto_total_afectacion"/>
+                            <field name="monto_total_afectacion" force_save="1"/>
                             <field name="ampliacion_plazo_dias" readonly="state != 'draft'"/>
                             <field name="aprobo_tecnico_id" invisible="not aprobo_tecnico_id"/>
                             <field name="aprobo_direccion_id" invisible="not aprobo_direccion_id"/>
@@ -77,15 +77,18 @@
                             <field name="linea_ids" readonly="state != 'draft'" context="{'default_modificacion_id': id}">
                                 <list editable="bottom">
                                     <field name="presupuesto_id" column_invisible="1"/>
-                                    <field name="tipo_movimiento" column_invisible="1"/>
                                     <field name="currency_id" column_invisible="1"/>
+                                    <field name="tipo_domain" column_invisible="1"/>
+                                    <field name="tipo_movimiento"/>
+                                    <field name="tipo_id" domain="tipo_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}" required="tipo_movimiento != 'extraordinario'"/>
+                                    <field name="importe"/>
+                                    <field name="monto_efecto" optional="show"/>
                                     <field name="partida_id" options="{'no_create': True}" readonly="tipo_movimiento == 'extraordinario'"/>
                                     <field name="product_id" options="{'no_create': True}" required="tipo_movimiento == 'extraordinario'"/>
                                     <field name="descripcion"/>
                                     <field name="cantidad"/>
                                     <field name="precio_unitario"/>
                                     <field name="monto" sum="Total"/>
-                                    <field name="monto_efecto" optional="show"/>
                                 </list>
                             </field>
                         </page>

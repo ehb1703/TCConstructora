@@ -510,6 +510,7 @@
                                     <field name="bases_abstinencia_anticipo" readonly="stage_name != 'Ganado'" string="Renuncia de anticipo"/>
                                     <field name="contrato_firmado" readonly="stage_name != 'Ganado'"/>
                                     <field name="importe_anticipo" invisible="bases_abstinencia_anticipo"/>
+                                    <field name="no_contrato" required="contrato_firmado"/>
                                     <field name="no_estimaciones" readonly="stage_name != 'Ganado'" string="No. De estimaciones"/>
                                 </group>
                             </group>
