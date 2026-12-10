@@ -105,7 +105,7 @@ class GestionObraModificacion(models.Model):
         if not self.linea_ids:
             raise UserError(_('Capture el desglose de la modificación.'))
         
-    	moneda = self.currency_id
+        moneda = self.currency_id
         if self.tipo_movimiento == 'extraordinario':
             for linea in self.linea_ids:
                 if not linea.product_id or not linea.product_id.default_code:
