@@ -4,7 +4,6 @@ from odoo.exceptions import UserError, ValidationError
 import json
 from .seguridad import NIVEL_1, NIVEL_2, NIVEL_4, exigir_nivel
 
-PARTIDA_EXTRAORDINARIOS = 'EXTRAORDINARIOS'
 CAMPOS_BASE_PARTIDA = {'presupuesto_id', 'name', 'es_extraordinario', 'product_id', 'cantidad_base', 'precio_unitario_base'}
 
 
@@ -146,7 +145,9 @@ class GestionObraPresupuesto(models.Model):
     def _partida_extraordinarios(self):
         # Partida obligatoria donde se alojan los conceptos e insumos no previstos. Se abre al congelar la base.
         self.ensure_one()
-        partida = self.partida_ids.filtered(lambda p: p.es_extraordinario and p.name == PARTIDA_EXTRAORDINARIOS)[:1]
+        # gestion.obra.partida ya no tiene 'name' (se identifica por budget_id): con una partida extraordinaria ya abierta, comparar
+        # p.name tronaba al autorizar el SEGUNDO extraordinario del presupuesto (hallazgo e2e T0142, 10-dic-2026)
+        partida = self.partida_ids.filtered('es_extraordinario').sorted('sequence', reverse=True)[:1]
         if not partida:
             partida = self.env['gestion.obra.partida'].with_context(gestion_obras_sistema=True).create({'presupuesto_id': self.id, 'es_extraordinario': True, 
                 'sequence': 9999})

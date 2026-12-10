@@ -149,7 +149,7 @@ class GestionObraModificacion(models.Model):
                 efecto = sum(self.linea_ids.filtered(lambda l: l.partida_id == partida).mapped('monto_efecto'))
                 if moneda.compare_amounts(partida.monto_control + efecto, 0) < 0:
                     raise UserError(_('La partida %(p)s quedaría con saldo negativo (control %(c)s, movimiento %(m)s).',
-                                      p=partida.name, c=partida.monto_control, m=efecto))
+                                      p=partida.display_name, c=partida.monto_control, m=efecto))
 
     def action_enviar(self):
         for rec in self:
@@ -242,6 +242,8 @@ class GestionObraModificacion(models.Model):
 class GestionObraModificacionLinea(models.Model):
     _name = 'gestion.obra.modificacion.linea'
     _description = 'Desglose de modificación presupuestal'
+    _rec_name = 'descripcion'
+    _rec_names_search = ['descripcion', 'product_id', 'partida_id']   # T0142: el APU elige la línea por su insumo
 
     modificacion_id = fields.Many2one('gestion.obra.modificacion', string='Modificación', required=True, ondelete='cascade')
     presupuesto_id = fields.Many2one(related='modificacion_id.presupuesto_id', string='Presupuesto')
@@ -262,6 +264,13 @@ class GestionObraModificacionLinea(models.Model):
     porcentaje_utilidad = fields.Float(string='% Utilidad')
     pu_autorizado = fields.Monetary(string='P.U. autorizado (APU)', compute='_compute_apu', store=True,
         help='Costo directo × (1 + % indirectos) × (1 + % utilidad). "Registrar APU" lo pasa al P.U. de la línea.')
+
+    @api.depends('product_id', 'descripcion', 'partida_id', 'cantidad')
+    def _compute_display_name(self):
+        # T0142: nombre legible al elegir la línea en el APU (antes se veía "gestion.obra.modificacion.linea,ID")
+        for line in self:
+            nombre = line.product_id.display_name or line.descripcion or line.partida_id.display_name or _('Línea')
+            line.display_name = f"{nombre} ({line.cantidad:g})" if line.cantidad else nombre
 
     @api.depends('apu_ids.importe', 'porcentaje_indirectos', 'porcentaje_utilidad')
     def _compute_apu(self):
