@@ -68,6 +68,7 @@ class CrmLead(models.Model):
     bases_doc = fields.Binary(string='Docto. Bases', attachment=True)
     bases_doc_name = fields.Char(string='Nombre del documento')
     bases_notification_sent = fields.Boolean(string='Notificación de bases enviada', default=False)
+    bases_anticipo_requerido = fields.Boolean(string='Requiere anticipo', tracking=True, default=True)
     bases_anticipo_porcentaje = fields.Integer(string='% de anticipo', tracking=True)
     bases_abstinencia_anticipo = fields.Boolean(string='Abstinencia de anticipo', tracking=True)
     bases_modalidad_contrato_id = fields.Many2one('project.modalidad.contrato', string='Modalidad de contrato', tracking=True)
@@ -416,7 +417,7 @@ class CrmLead(models.Model):
             else:
                 if not self.bases_doc:
                     raise ValidationError('Falta cargar las Bases correspondientes')
-            if not self.bases_abstinencia_anticipo and self.bases_anticipo_porcentaje == 0:
+            if self.bases_anticipo_requerido and self.bases_anticipo_porcentaje == 0:
                 raise ValidationError('Falta agregar el % de anticipo')
             if self.bases_anticipo_porcentaje > 100:
                 raise ValidationError('% de anticipo no valido')
@@ -1619,18 +1620,11 @@ class CrmLead(models.Model):
 
         # --- T0101: Logica de BLOQUE ---
         if self.bloque_id:
-            proyecto_bloque = self.env['project.project'].search(
-                [('bloque', '=', self.bloque_id.name)], limit=1
-            )
+            proyecto_bloque = self.env['project.block'].search([('bloque', '=', self.bloque_id.name)], limit=1)
             if proyecto_bloque:
                 if not proyecto_bloque.type_ids:
-                    proyecto_bloque.type_ids = self.env['project.task.type'].create([
-                        {'name': name, 'fold': fold, 'sequence': seq}
-                        for name, fold, seq in [
-                            (_('To Do'), False, 5), (_('In Progress'), False, 10),
-                            (_('Done'), False, 15), (_('Cancelled'), True, 20),
-                        ]
-                    ])
+                    proyecto_bloque.type_ids = self.env['project.task.type'].create([{'name': name, 'fold': fold, 'sequence': seq}
+                        for name, fold, seq in [(_('To Do'), False, 5), (_('In Progress'), False, 10), (_('Done'), False, 15), (_('Cancelled'), True, 20),]])
                 return {
                     'type': 'ir.actions.client',
                     'tag': 'display_notification',

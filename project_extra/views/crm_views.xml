@@ -143,7 +143,10 @@
                                 <field name="bases_cost" string="Costo de las bases" readonly="stage_name != 'Inscripción/Compra de bases'" invisible="not bases_pay"/>
                             </group>
                             <group>
-                                <field name="bases_anticipo_porcentaje" readonly="stage_name != 'Inscripción/Compra de bases'"/>
+                                <field name="bases_anticipo_requerido" readonly="stage_name != 'Inscripción/Compra de bases'"/>
+                            </group>
+                            <group>
+                                <field name="bases_anticipo_porcentaje" readonly="stage_name != 'Inscripción/Compra de bases'" invisible="not bases_anticipo_requerido"/>
                             </group>
                             <group colspan="2">
                                 <field name="bases_modalidad_contrato_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="stage_name != 'Inscripción/Compra de bases'"/>

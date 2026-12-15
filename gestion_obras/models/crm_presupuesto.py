@@ -28,7 +28,7 @@ class crmLeadPresupuesto(models.Model):
                 if not self.bases_doc:
                     raise ValidationError('Falta cargar las Bases correspondientes')
             
-            if not self.bases_abstinencia_anticipo and self.bases_anticipo_porcentaje == 0:
+            if self.bases_anticipo_requerido and self.bases_anticipo_porcentaje == 0:
                 raise ValidationError('Falta agregar el % de anticipo')
             if self.bases_anticipo_porcentaje > 100:
                 raise ValidationError('% de anticipo no valido')
