@@ -73,6 +73,7 @@
                 <field name="project_id" string="Frente" options="{'no_open':True, 'no_create':True, 'no_edit':True}" domain="obra_domain"/>
                 <field name="lead_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                 <field name="no_contrato" readonly="1" force_save="1"/>
+                <field name="tipo_solicitud" readonly="1" force_save="1"/>
             </xpath>
         </field>
     </record>
