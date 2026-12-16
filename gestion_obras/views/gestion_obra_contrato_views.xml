@@ -173,7 +173,7 @@
         </field>
     </record>
 
-    <menuitem id="menu_gestion_obras_root" name="Gestión de Obras" groups="group_gestion_obras_user" sequence="45"/>
+    <menuitem id="menu_gestion_obras_root" name="Gestión Presupuestal" groups="group_gestion_obras_user" sequence="45"/>
     <menuitem id="menu_gestion_obra_contrato" name="Contratos y Subcontratos" parent="menu_gestion_obras_root" action="action_gestion_obra_contrato" sequence="10"/>
     <menuitem id="menu_gestion_obras_config" name="Configuración" parent="menu_gestion_obras_root" sequence="90">
         <menuitem id="menu_gestion_obras_tipos" name="Tipos contratistas" action="project_extra.action_partner_contractor_type" sequence="10"/>

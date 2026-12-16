@@ -98,6 +98,7 @@
                                     <field name="adicionales"/>
                                     <field name="total" sum="Total"/>
                                     <field name="monto_modificaciones" sum="Modificaciones"/>
+                                    <field name="monto_comprometido_oc" sum="Comprometido"/>
                                     <field name="monto_control" sum="Control"/>
                                 </list>
                             </field>
@@ -168,7 +169,7 @@
         </field>
     </record>
 
-    <menuitem id="menu_presupuestos_gestion_obra" name="Presupuestos" parent="menu_gestion_obras_root" sequence="20">
+    <menuitem id="menu_presupuestos_gestion_obra" name="Presupuestos" parent="menu_gestion_obras_root" sequence="5">
         <menuitem id="menu_gestion_obra_presupuesto" name="Presupuesto Kontrol" action="action_gestion_obra_presupuesto" sequence="20"/>
     </menuitem>
 

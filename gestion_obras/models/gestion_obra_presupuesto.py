@@ -81,20 +81,27 @@ class GestionObraPresupuesto(models.Model):
             rec.monto_presupuesto_control = sum(rec.tipo_ids.mapped('total')) + sum(aplicadas.filtered(lambda m: m.tipo_movimiento in ['deductiva', 'aditiva']).mapped('monto_total_afectacion'))
 
     def _compute_comprometido(self):
-        lineas = self.env['purchase.order.line'].sudo().search([('order_id.state', 'in', ('purchase', 'done')), ('analytic_distribution', '!=', False)])
-        contratos = self.env['gestion.obra.contrato'].sudo().search([('obra_id', 'in', self.obra_id.ids), ('state', 'in', ('active', 'done'))])
         for rec in self:
-            cuenta = str(rec.obra_id.id)
             total = 0.0
-            for linea in lineas:
-                # las llaves de la distribución pueden combinar cuentas de varios planes ("12,34")
-                porcentaje = sum(p for llave, p in (linea.analytic_distribution or {}).items() if cuenta in llave.split(','))
-                if porcentaje:
-                    subtotal = linea.currency_id._convert(linea.price_subtotal, rec.currency_id, rec.company_id, linea.order_id.date_order or fields.Date.today())
-                    total += subtotal * porcentaje / 100.0
-            total += sum(contratos.filtered(lambda c: c.obra_id == rec.obra_id).mapped('monto_contratado'))
+            # Compras confirmadas de la obra
+            ordenes = self.env['purchase.order'].sudo().search([('project_id', '=', rec.obra_id.id), ('state', 'in', ('purchase', 'done'))])
+            for orden in ordenes:
+                for linea in orden.order_line:
+                    if linea.display_type:
+                        continue
+
+                    subtotal = linea.price_subtotal
+                    if linea.currency_id != rec.currency_id:
+                        subtotal = linea.currency_id._convert(subtotal, rec.currency_id, rec.company_id, orden.date_order or fields.Date.today())
+
+                    total += subtotal
+
+            # Contratos activos o finiquitados
+            contratos = self.env['gestion.obra.contrato'].sudo().search([('obra_id', '=', rec.obra_id.id), ('state', 'in', ('active', 'done'))])
+            total += sum(contratos.mapped('monto_contratado'))
             rec.monto_comprometido_oc = total
-            rec.saldo_disponible_compras = rec.monto_presupuesto_control - total
+            rec.saldo_disponible_compras = (rec.monto_presupuesto_control - total)
+
 
     def _compute_modificacion_count(self):
         for rec in self:
@@ -137,8 +144,6 @@ class GestionObraPresupuesto(models.Model):
             if not rec.partida_ids.filtered(lambda p: not p.es_extraordinario):
                 raise UserError(_('Capture al menos una partida antes de aprobar el presupuesto base.'))
             rec.write({'state': 'approved', 'fecha_congelamiento': fields.Datetime.now()})
-            #Por que se genera una partida extraordinaria
-            #rec._partida_extraordinarios()
 
     def action_regresar_borrador(self):
         for rec in self:
@@ -146,26 +151,10 @@ class GestionObraPresupuesto(models.Model):
                 raise UserError(_('Solo regresa a Borrador un presupuesto En Revisión o con Aprobación Operativa; la base congelada solo cambia con modificaciones.'))
             rec.state = 'draft'
 
-    def _partida_extraordinarios(self):
-        # Partida obligatoria donde se alojan los conceptos e insumos no previstos. Se abre al congelar la base.
-        self.ensure_one()
-        partida = self.partida_ids.filtered(lambda p: p.es_extraordinario and p.name == PARTIDA_EXTRAORDINARIOS)[:1]
-        if not partida:
-            partida = self.env['gestion.obra.partida'].with_context(gestion_obras_sistema=True).create({'presupuesto_id': self.id, 'es_extraordinario': True, 
-                'sequence': 9999})
-        return partida
-
     def action_ver_modificaciones(self):
         self.ensure_one()
         return {'type': 'ir.actions.act_window', 'name': _('Modificaciones'), 'res_model': 'gestion.obra.modificacion',
                 'view_mode': 'list,form', 'domain': [('presupuesto_id', '=', self.id)], 'context': {'default_presupuesto_id': self.id}}
-
-    def calcula_insumos(self):
-        self.env.cr.execute('''UPDATE gestion_obra_kontrol_insumo goki SET monto_modificaciones = t1.monto, monto_control = goki.total + t1.monto
-            FROM (SELECT presupuesto_id, tipo_id, sum(monto_efecto) monto 
-                FROM gestion_obra_modificacion gom JOIN gestion_obra_modificacion_linea goml ON gom.id = goml.modificacion_id 
-                WHERE gom.presupuesto_id = ''' + str(self.id) + ''' GROUP BY 1, 2) as t1 
-            WHERE goki.PRESUPUESTO_ID = t1.PRESUPUESTO_ID AND goki.TIPO_INSUMO_ID = t1.tipo_id;''')
 
 
 class GestionObraPartida(models.Model):
@@ -222,7 +211,7 @@ class GestionObraPartida(models.Model):
     @api.depends('budget_id', 'concept_id', 'product_id')
     def _compute_display_name(self):
         for rec in self:
-            rec.display_name = f'{rec.budget_id} / {rec.concept_id} / {product_id}'
+            rec.display_name = f'{rec.budget_id} / {rec.concept_id} / {rec.product_id}'
 
     def _congelada(self):
         return not self.env.context.get('gestion_obras_sistema') and any(p.presupuesto_id.state == 'approved' for p in self)
@@ -261,15 +250,44 @@ class GestionObraTipoInsumo(models.Model):
     modificacion_ids = fields.One2many('gestion.obra.modificacion.linea', 'tipo_id', string='Movimientos')
     monto_modificaciones = fields.Float(string='Modificaciones', 
         help='Efecto neto de las aditivas, deductivas, extraordinarios y traspasos autorizados sobre la partida.')
-    monto_control = fields.Float(string='Monto Control', compute='_compute_control', store=True)
-    #Faltan las líneas de compras
+    monto_control = fields.Float(string='Monto Control', compute='_compute_control')
+    monto_comprometido_oc = fields.Float(string='Compras Comprometidas', compute='_compute_comprometido_oc')
+
+    _sql_constraints = [('presupuesto_tipo_insumo_uniq', 'unique(presupuesto_id, tipo_insumo_id)', 
+        'No puede existir más de un registro del mismo tipo de insumo en un presupuesto.')]
 
     @api.depends('importe', 'indirecto', 'financiamiento', 'utilidad', 'adicionales')
     def _compute_importe(self):
         for rec in self:
             rec.total = rec.importe + rec.indirecto + rec.financiamiento + rec.utilidad + rec.adicionales
 
-    @api.depends('total', 'monto_modificaciones')
-    def _compute_control(self):
+    def _compute_comprometido_oc(self):
+        PurchaseLine = self.env['purchase.order.line'].sudo()
         for rec in self:
-            rec.monto_control = rec.total + rec.monto_modificaciones # Falta restar las líneas de compra
+            comprometido = 0.0
+            lineas = PurchaseLine.search([('order_id.project_id', '=', rec.presupuesto_id.obra_id.id), ('order_id.state', 'in', ('purchase', 'done')),
+                ('tipo_insumo_id', '=', rec.tipo_insumo_id.id), ('display_type', '=', False)])
+            for linea in lineas:
+                importe = linea.price_subtotal
+                comprometido += importe
+
+            rec.monto_comprometido_oc = comprometido
+
+
+    @api.depends('total', 'monto_modificaciones', 'presupuesto_id.obra_id')
+    def _compute_control(self):
+        PurchaseLine = self.env['purchase.order.line'].sudo()
+        for rec in self:
+            # Presupuesto autorizado antes de compras
+            presupuesto_autorizado = (rec.total + rec.monto_modificaciones)
+            # Compras confirmadas de la obra y tipo de insumo
+            lineas = PurchaseLine.search([('order_id.project_id', '=', rec.presupuesto_id.obra_id.id), ('order_id.state', 'in', ('purchase', 'done')),
+                ('tipo_insumo_id', '=', rec.tipo_insumo_id.id), ('display_type', '=', False),])
+            comprometido = 0.0
+            for linea in lineas:
+                importe = linea.price_subtotal
+                comprometido += importe
+
+            rec.monto_comprometido_oc = comprometido
+            # Saldo disponible actualizado
+            rec.monto_control = presupuesto_autorizado - comprometido

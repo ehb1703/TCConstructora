@@ -42,8 +42,25 @@ def asignar_matriz_autorizaciones(env):
             env.ref(f'gestion_obras.{nuevo}').write({'users': [(4, u.id) for u in viejo.users]})
 
 
+def aplicar_consolidacion_compras(env):
+    """T0135: estados nuevos de la requisición y umbral de dirección. Lo usan la instalación y la migración 18.0.1.2.0."""
+    cr = env.cr
+    # Estados nuevos de la requisición: Enviado -> En Autorización; Aprobado (ya con cotizaciones) -> Enviado a Compras
+    cr.execute("UPDATE requisition_materials SET state = 'in_approval' WHERE state = 'send'")
+    cr.execute("UPDATE requisition_materials SET state = 'sent_purchase' WHERE state = 'aprobado'")
+    # Las requisiciones que generaron sus cotizaciones con el proceso anterior no quedan pendientes de consolidar
+    cr.execute("""UPDATE requisition_materials_line l SET atendida_anterior = TRUE FROM requisition_materials r
+                  WHERE r.id = l.req_id AND r.state = 'sent_purchase' AND l.atendida_anterior IS NOT TRUE
+                  AND EXISTS (SELECT 1 FROM purchase_order po WHERE po.materials_id = r.id)""")
+    env['requisition.materials.line'].search([])._compute_pendiente_cotizar()
+    # Regla 5 (umbral de $100,000 MXN): la validación dispara cuando la orden pasa a 'Por aprobar', que solo existe con la
+    # aprobación de órdenes en dos pasos (Compras > Ajustes > Aprobación de órdenes) a partir de ese monto
+    env['res.company'].search([]).write({'po_double_validation': 'two_step', 'po_double_validation_amount': 100000.0})
+
+
 def post_init_hook(env):
     asignar_matriz_autorizaciones(env)
+    aplicar_consolidacion_compras(env)
 
 
 """def adoptar_kontrol(env):

@@ -381,16 +381,10 @@ class gestionPresupuestoPreoperativo(models.Model):
         domain=[('tipo_insumo_id.nombre', '=', 'BÁSICOS DE OBRA')])
     facturacion_ids = fields.One2many('gestion.obra.presupuesto.preoperativo.line', 'preoperativo_id', string='Facturación', 
         domain=[('tipo_insumo_id.nombre', '=', 'FACTURACIÓN')])
-    #insumo_tabs = fields.Char(string='Pestañas de insumos', compute='_compute_insumo_tabs')
     state = fields.Selection([('draft', 'Borrador'), ('approved', 'Autorizado'), ('transferring', 'En Traslado'), ('reconciled', 'Conciliado / Cerrado'),
         ('cancel', 'Cancelado')], string='Estatus', default='draft', tracking=True)    
 
     _sql_constraints = [('leadprep_uniq','unique(lead_id)','Solo debe de exister un presupuesto preoperativo por oportunidad.')]
-
-    """@api.depends('nombre')
-    def _compute_insumo_tabs(self):
-        for record in self:
-            record.insumo_tabs = 'insumos'"""
 
     @api.onchange('lead_id')
     def onchange_name(self):
@@ -476,7 +470,8 @@ class gestionPresupuestoPreoperativoLine(models.Model):
     name = fields.Char(string='Descripción de Trabajos Iniciales', required=True)
     tipo_insumo_id = fields.Many2one('product.tipo.insumo', string='Tipo de insumo', related='product_id.product_tmpl_id.tipo_insumo_id', store=True, 
         index=True)
-    amount_committed = fields.Float(string='Monto Comprometido (OC)', compute='_compute_amounts', store=True) #Orden de venta
+    purchase_line_id = fields.Many2one('purchase.order.line', string='Línea de compra origen', readonly=True, copy=False, index=True)
+    amount_committed = fields.Float(string='Monto Comprometido (OC)') #Orden de venta
     amount_incurred = fields.Float(string='Monto Real Incurrido', compute='_compute_amounts', store=True) #Facturación
     is_transferred = fields.Boolean(string='Partida Trasladada / Conciliada', default=False)
 

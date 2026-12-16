@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 {
-    'name': 'Gestión de Obras',
-    'version': '18.0.1.2.0',
+    'name': 'Gestión Presupuestal',
+    'version': '18.0.1.4.0',
     'summary': 'Contratos y subcontratos de obra con candado de expediente digital',
     'sequence': 165,
     'description': """
-Gestión de Obras
+Gestión Presupuestal
 ====================
 Motor de reglas de negocio para contratistas y proveedores de obra.
 Submódulos de esta versión:
@@ -15,7 +15,7 @@ Submódulos de esta versión:
 - Contabilidad analítica Kontrol: planes N1 a N5, N1 obligatorio, frente y partida en las tareas.
 - Matriz jerárquica de autorizaciones: niveles 1 a 4, candados de aprobación y ordenación exclusiva de pagos.
     """,
-    'category': 'Gestión de Obras',
+    'category': 'Gestión Presupuestal',
     'depends': ['base', 'mail', 'account', 'analytic', 'purchase', 'hr_timesheet', 'sale_timesheet', 'stock_analytic', 'account_batch_payment', 
         'project_extra', 'catalogo_tc', 'requisition_residents', 'base_automation'],
     'data': [
@@ -36,6 +36,12 @@ Submódulos de esta versión:
         'report/gestion_report.xml',
         'report/report_contract_template.xml',
         'wizard/preoperative_transfer_wizard_views.xml',
+        # T0135 Consolidación de Compras y Requisiciones
+        'views/consolidacion_requisicion_views.xml',
+        'views/consolidacion_compras_views.xml',
+        'wizard/consolidacion_crear_rfq_views.xml',
+        'data/consolidacion_base_automation.xml',
+        # T0121 Candado e Integración con el Módulo de Compras
     ],
     # 'demo': ['data/kontrol_analitica_demo.xml',],
     'pre_init_hook': 'pre_init_hook',
