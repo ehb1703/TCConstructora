@@ -25,7 +25,7 @@ class ControllerReporteAsistenciasDestajistas(ControllerReporteAsistencias):
         fecha_fin    = wizard.fecha_fin
         tz = pytz.timezone('America/Mexico_City')
         dt_inicio = tz.localize(datetime.combine(fecha_inicio, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
-        dt_fin    = tz.localize(datetime.combine(fecha_fin,    time.max)).astimezone(pytz.utc).replace(tzinfo=None)
+        dt_fin = tz.localize(datetime.combine(fecha_fin,    time.max)).astimezone(pytz.utc).replace(tzinfo=None)
         domain = [('check_in', '>=', dt_inicio), ('check_in', '<=', dt_fin)]
         if wizard.employee_ids:
             domain.append(('employee_id', 'in', wizard.employee_ids.ids))

@@ -28,7 +28,7 @@ class HrDestajistaAlta(models.TransientModel):
     numero_cuenta = fields.Char(string='Cuenta / CLABE')
     obra_id = fields.Many2one('project.project', string='Obra asignada', domain=[('active', '=', True)])
     obra_direccion = fields.Char(string='Dirección de la obra', compute='_compute_obra')
-    residente_id = fields.Many2one('hr.employee', string='Residente responsable')
+    residente_id = fields.Many2one('hr.employee', string='Residente responsable', domain=[('tipo_personal', '=', 'empleado')])
     horario_id = fields.Many2one('resource.calendar', string='Horario', help='Horario de trabajo que habilita el destajista (libre).')
     aviso = fields.Html(string='Avisos', compute='_compute_obra', sanitize=False)
 
@@ -39,7 +39,8 @@ class HrDestajistaAlta(models.TransientModel):
             wiz.obra_direccion = obra._direccion_obra() if obra else False
             avisos = []
             if obra and not obra._residente_obra():
-                avisos.append(Markup(_('La obra <b>%s</b> no tiene residente capturado: elija aquí el residente responsable y pida que se registre en la obra.')) % obra.name)
+                avisos.append(Markup(_('La obra <b>%s</b> no tiene residente: ni en la lista "Residentes" del proyecto ni un residente con la obra '
+                                       'asignada en Empleados (pestaña "Obras"). Elija aquí el residente responsable y pida que se asigne a la obra.')) % obra.name)
             if obra and not wiz.obra_direccion:
                 avisos.append(Markup(_('La obra <b>%s</b> no tiene dirección capturada: el destajista quedará sin dirección de obra hasta que se capture en la obra.')) % obra.name)
             wiz.aviso = Markup('<div class="alert alert-warning mb-0">%s</div>') % Markup('<br/>').join(avisos) if avisos else False
@@ -48,6 +49,13 @@ class HrDestajistaAlta(models.TransientModel):
     def _onchange_obra(self):
         if self.obra_id:
             self.residente_id = self.obra_id._residente_obra() or self.residente_id
+
+    @api.onchange('nombre', 'apaterno', 'amaterno', 'curp')
+    def _onchange_mayusculas(self):
+        # T0140 R4: el estándar acordado con TC es capturar todo en mayúsculas; se convierte mientras se escribe
+        for campo in ('nombre', 'apaterno', 'amaterno', 'curp'):
+            if self[campo] and self[campo] != self[campo].upper():
+                self[campo] = self[campo].upper()
 
     @api.onchange('contacto_id')
     def _onchange_contacto(self):
