@@ -30,10 +30,12 @@ class requisitionMaterials(models.Model):
     @api.model
     def _search(self, domain, offset=0, limit=None, order=None):
         user = self.env.user
-        ve_todas = (
-            user.has_group('requisition_residents.group_requisition_admin')
-            or user.has_group('requisition_residents.group_materials_view_all')
-        )
+        # Solo el residente se limita a lo que capturó. Quien procesa las requisiciones (Costos autoriza, Encargado revisa, Compras
+        # consolida) las ve todas aunque también tenga Captura. Hallazgo e2e 8-dic-2026: el comprador real (con Captura) veía 0 de 20
+        # requisiciones y no podía consolidar (en Odoo 18 este filtro también aplica al LEER un registro: "registros restringidos").
+        ve_todas = any(user.has_group(g) for g in (
+            'requisition_residents.group_requisition_admin', 'requisition_residents.group_materials_view_all',
+            'requisition_residents.group_costos', 'requisition_residents.group_encargado', 'purchase.group_purchase_user'))
         if not ve_todas and user.has_group('requisition_residents.group_requisition_capture'):
             domain = list(domain) + [('create_uid', '=', user.id)]
         return super()._search(domain, offset=offset, limit=limit, order=order)
@@ -71,7 +73,16 @@ class requisitionMaterials(models.Model):
         self.message_post(body=Markup(body), message_type='comment', subtype_xmlid='mail.mt_note')
 
 
+    def _validar_motivo_lineas(self):
+        """T0141: el Motivo de cada insumo es obligatorio para enviar la requisición (también las capturadas antes de T0141)."""
+        for rec in self:
+            sin_motivo = rec.line_ids.filtered(lambda l: not (l.motivo or '').strip())
+            if sin_motivo:
+                raise UserError(_('Capture el Motivo de cada insumo antes de enviar la requisición %(req)s. Falta en: %(ins)s.',
+                                  req=rec.name or '', ins=', '.join(sin_motivo.mapped(lambda l: l.product_id.display_name or '-'))))
+
     def action_send(self):
+        self._validar_motivo_lineas()   # T0141
         emails = set()
         group = self.env.ref('requisition_residents.group_materials_authorize', raise_if_not_found=False)
         if group:
@@ -136,6 +147,7 @@ class requisitionMaterials(models.Model):
         fpos = self.env['account.fiscal.position'].with_company(self.env.user.company_id)._get_fiscal_position(supplier) if supplier else self.env['account.fiscal.position']
         sequence = self.env['ir.sequence'].next_by_code('purchase.order')
         origin = 'Materiales - ' + self.name
+        distribution = {self.project_id.account_id.id: 100}
 
         for rec in self.line_ids:
             incluir = (supplier.id in rec.supplier_ids.ids) if supplier else (not rec.supplier_ids)
@@ -143,15 +155,15 @@ class requisitionMaterials(models.Model):
                 taxes = rec.product_id.supplier_taxes_id._filter_taxes_by_company(self.company_id)
                 lines = {'name': rec.product_id.name, 'product_uom': rec.product_uom_id.id, 'product_id': rec.product_id.id, 'partner_id': supplier.id, 
                     'company_id': self.env.user.company_id.id, 'currency_id': rec.product_id.currency_id.id, 'state': 'draft', 'product_qty': rec.product_qty, 
-                    'price_unit': 0, 'taxes_id': fpos.map_tax(taxes)}
+                    'price_unit': 0, 'taxes_id': fpos.map_tax(taxes), 'analytic_distribution': distribution}
                 order_lines.append((0, 0, lines))
 
         values = {'materials_id': self.id, 'name': sequence, 'partner_id': supplier.id, 'company_id': self.env.user.company_id.id, 'origin': origin, 
             'currency_id': self.env.user.company_id.currency_id.id, 'user_id': self.env.uid, 'state': 'draft', 'invoice_status': 'no', 'type_purchase': 'mat', 
-            'project_id': self.project_id.id, 'order_line': order_lines}
+            'block_id': self.project_id.block_id.id, 'project_id': self.project_id.id, 'order_line': order_lines}
         orders.append(values)
         return orders
-
+    
 
     def _create_oc_async(self, oc_vals):
         oc_obj = self.env['purchase.order']
@@ -167,10 +179,24 @@ class requisitionMaterialsLine(models.Model):
     urgencia = fields.Selection(selection=[('baja','Baja'), ('media','Media'), ('alta','Alta'), ('critica','Critica')],
         string='Urgencia', default='baja')
     product_qty = fields.Float(string='Cantidad', digits='Product Unit of Measure', required=True, readonly=False)
-    product_id = fields.Many2one(comodel_name='product.product', string='Material', change_default=True, ondelete='restrict', 
-        domain="[('purchase_ok', '=', True)]")
+    product_id = fields.Many2one(comodel_name='product.product', string='Material', change_default=True, ondelete='restrict')
     product_uom_id = fields.Many2one(related='product_id.uom_id', string='UdM')
     supplier_ids = fields.Many2many('res.partner', 'materials_supplier_rel', 'materials_id', 'supplier_id', string='Proveedor',  domain="[('is_supplier','=',True)]",)
+    motivo = fields.Char(string='Motivo', help='Qué motiva la necesidad de la adquisición.')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        lines._check_motivo()   # @api.constrains no se dispara si 'motivo' no viene en los valores
+        return lines
+
+    @api.constrains('motivo')
+    def _check_motivo(self):
+        # T0141: obligatorio en cada insumo. Constraint (no required=True en la columna): las líneas antiguas sin motivo no rompen la
+        # actualización; esas se detienen al enviar la requisición (_validar_motivo_lineas).
+        for line in self:
+            if not (line.motivo or '').strip():
+                raise ValidationError(_('El Motivo es obligatorio en cada insumo de la requisición (%s).') % (line.product_id.display_name or '-'))
 
 
 class purchaseOrderInherit(models.Model):
@@ -182,11 +208,14 @@ class purchaseOrderInherit(models.Model):
     @api.depends('lead_id', 'lead_id.empresa_concursante_id', 'materials_id',
         'materials_id.project_id.lead_id.empresa_concursante_id', 'materials_id.company_id')
     def _compute_empresa_solicitante(self):
+        # Se calcula con permisos de sistema: la empresa concursante es de otra compañía que el comprador no tiene permitida y,
+        # sin esto, la orden no se puede abrir (AccessError en res.company).
         for order in self:
+            orden = order.sudo()
             empresa = False
-            if order.lead_id and order.lead_id.empresa_concursante_id:
-                empresa = order.lead_id.empresa_concursante_id
-            elif order.materials_id:
+            if orden.lead_id and orden.lead_id.empresa_concursante_id:
+                empresa = orden.lead_id.empresa_concursante_id
+            elif orden.materials_id:
                 # Empresa concursante del CRM de la obra; respaldo a la empresa de la requisición si la obra no tiene lead
-                empresa = order.materials_id.project_id.lead_id.empresa_concursante_id or order.materials_id.company_id
-            order.empresa_solicitante = empresa.partner_id if empresa else False
+                empresa = orden.materials_id.project_id.lead_id.empresa_concursante_id or orden.materials_id.company_id
+            order.empresa_solicitante = empresa.partner_id.id if empresa else False

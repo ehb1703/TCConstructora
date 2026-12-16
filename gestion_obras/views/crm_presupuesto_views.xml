@@ -161,6 +161,7 @@
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="purchase_line_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
                                     <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
@@ -175,6 +176,7 @@
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="purchase_line_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
                                     <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
@@ -189,6 +191,7 @@
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="purchase_line_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
                                     <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
@@ -203,6 +206,7 @@
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="purchase_line_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
                                     <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
@@ -217,6 +221,7 @@
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="purchase_line_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
                                     <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
@@ -231,6 +236,7 @@
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="purchase_line_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
                                     <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
@@ -245,6 +251,7 @@
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="purchase_line_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
                                     <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
@@ -259,6 +266,7 @@
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="purchase_line_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
                                     <field name="amount_committed" sum="Total Comprometido" readonly="1"/>
@@ -273,6 +281,7 @@
                                     <field name="budget_domain" column_invisible="1"/>
                                     <field name="budget_id" domain="budget_domain" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                                     <field name="analytic_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
+                                    <field name="purchase_line_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="product_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}" readonly="1"/>
                                     <field name="name"/>
                                     <field name="amount_committed" sum="Total Comprometido" readonly="1"/>

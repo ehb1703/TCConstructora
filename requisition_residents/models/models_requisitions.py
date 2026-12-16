@@ -69,7 +69,13 @@ class requisitionResidents(models.Model):
         """if self.env.user.login == 'admin':
             return super()._search(domain, offset=offset, limit=limit, order=order)"""
 
-        if self.env.user.has_group('requisition_residents.group_requisition_capture') and not self.env.user.has_group('requisition_residents.group_requisition_admin'):
+        # Solo el residente se limita a sus obras/capturas. Quien procesa las requisiciones (Costos, Encargado, Compras) las ve todas aunque
+        # también tenga Captura (hallazgo e2e 8-dic-2026: el comprador real veía 0 de 20 y no podía consolidar). Misma regla que materiales.
+        user = self.env.user
+        procesa = any(user.has_group(g) for g in (
+            'requisition_residents.group_requisition_admin', 'requisition_residents.group_materials_view_all',
+            'requisition_residents.group_costos', 'requisition_residents.group_encargado', 'purchase.group_purchase_user'))
+        if user.has_group('requisition_residents.group_requisition_capture') and not procesa:
             if self.env.context.get('_bypass_req_search'):
                 return super()._search(domain, offset=offset, limit=limit, order=order)
             employee = self.env['hr.employee'].search([('user_id', '=', self.env.user.id)], limit=1)
@@ -439,8 +445,8 @@ class requisitionDestajo(models.Model):
 
     @api.depends('req_id')
     def _compute_domain_destajo(self):
-        # T0101: si el proyecto pertenece a un BLOQUE, los tipos de destajo se obtienen
-        # de la union de especialidades de TODOS los frentes del bloque; si no, del type_id del proyecto.
+        """ T0101: si el proyecto pertenece a un BLOQUE, los tipos de destajo se obtienen de la union de especialidades de TODOS los frentes del bloque; si 
+        no, del type_id del proyecto. """
         for record in self:
             piecework_ids = []
             if record.req_id and record.req_id.project_id:
