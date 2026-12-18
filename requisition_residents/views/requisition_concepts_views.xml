@@ -37,6 +37,10 @@
                         <group>
                             <field name="tipo" required="1" readonly="state == 'aprobado'"/>
                             <field name="product_id" readonly="1" invisible="state != 'aprobado'" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                            <field name="clave_insumo_tc" invisible="tipo != 'insumo' or state != 'aprobado'"/>
+                            <field name="tipo_insumo_id" invisible="tipo != 'insumo' or state != 'aprobado'"/>
+                            <field name="categoria_insumo_id" invisible="tipo != 'insumo' or state != 'aprobado'"/>
+                            <field name="familia_insumo_id" invisible="tipo != 'insumo' or state != 'aprobado'"/>
                         </group>
                         <group>
                             <field name="project_id" required="1" readonly="state == 'aprobado'" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
