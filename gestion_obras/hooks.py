@@ -53,7 +53,8 @@ def aplicar_consolidacion_compras(env):
                   WHERE r.id = l.req_id AND r.state = 'sent_purchase' AND l.atendida_anterior IS NOT TRUE
                   AND EXISTS (SELECT 1 FROM purchase_order po WHERE po.materials_id = r.id)""")
     env['requisition.materials.line'].search([])._compute_pendiente_cotizar()
-    # Regla 5 (umbral de $100,000 MXN): la validación dispara cuando la orden pasa a 'Por aprobar', que solo existe con la
+    # Regla 5: su umbral es el parámetro 'Aprobación de Dirección' de Compras > Ajustes (T0145, inicial $100,000). Aquí solo se ajusta la
+    # aprobación nativa en dos pasos de instalaciones nuevas: la validación dispara cuando la orden pasa a 'Por aprobar', que solo existe con la
     # aprobación de órdenes en dos pasos (Compras > Ajustes > Aprobación de órdenes) a partir de ese monto
     env['res.company'].search([]).write({'po_double_validation': 'two_step', 'po_double_validation_amount': 100000.0})
 

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión Presupuestal',
-    'version': '18.0.1.4.0',
+    'version': '18.0.1.5.0',
     'summary': 'Contratos y subcontratos de obra con candado de expediente digital',
     'sequence': 165,
     'description': """
@@ -22,6 +22,7 @@ Submódulos de esta versión:
         'security/res_groups.xml',
         'security/ir.model.access.csv',
         'security/ir_rule.xml',
+        'views/res_config_views.xml',
         'data/ir_sequence.xml',
         'data/tipos_contratista_data.xml',
         #.'data/kontrol_analitica_data.xml',

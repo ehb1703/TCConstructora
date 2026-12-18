@@ -1618,26 +1618,8 @@ class CrmLead(models.Model):
             'allow_timesheets': True,
         }
 
-        # --- T0101: Logica de BLOQUE ---
-        if self.bloque_id:
-            proyecto_bloque = self.env['project.block'].search([('bloque', '=', self.bloque_id.name)], limit=1)
-            if proyecto_bloque:
-                if not proyecto_bloque.type_ids:
-                    proyecto_bloque.type_ids = self.env['project.task.type'].create([{'name': name, 'fold': fold, 'sequence': seq}
-                        for name, fold, seq in [(_('To Do'), False, 5), (_('In Progress'), False, 10), (_('Done'), False, 15), (_('Cancelled'), True, 20),]])
-                return {
-                    'type': 'ir.actions.client',
-                    'tag': 'display_notification',
-                    'params': {
-                        'title': _('Obra vinculada'),
-                        'message': _('Se vinculó a la obra existente del bloque: %s') % proyecto_bloque.name,
-                        'type': 'success',
-                        'sticky': False,
-                        'next': {'type': 'ir.actions.act_window_close'},
-                    },
-                }
-            vals['name'] = self.bloque_id.name
-            vals['bloque'] = self.bloque_id.name
+        # T0145: ya no se agrupan las oportunidades de un bloque en una sola obra (T0101): cada una crea su proyecto y este queda dentro de
+        # su Bloque (project.blocks) al crearse (project_extra/models/models_project.py). Antes aquí se usaba 'project.block' (no existe).
 
         project = self.env['project.project'].create(vals)
         project.cargar_docs()
@@ -1681,6 +1663,16 @@ class CrmLead(models.Model):
         change_pe_docs = 'pedcto_ids' in vals
 
         res = super(CrmLead, self).write(vals)
+
+        # T0145: si cambia el bloque de la oportunidad, su proyecto cambia de bloque (el expediente T0136 mueve la carpeta del contrato)
+        if 'bloque_id' in vals:
+            Bloques = self.env['project.blocks']
+            for lead in self:
+                destino = Bloques.sudo()._bloque_de_catalogo(lead.bloque_id)
+                # consecuencia automática del cambio de bloque: quien edita la oportunidad (p. ej. Ventas) puede no tener permisos de
+                # Proyectos; con permisos de sistema se mueve SOLO el bloque del proyecto de esa oportunidad
+                proyectos = self.env['project.project'].sudo().search([('lead_id', '=', lead.id)])
+                proyectos.filtered(lambda p: p.block_id.block_id != lead.bloque_id).write({'block_id': destino.id or False})
 
         # Proceso automático de FALLO "Ganado"
         if change_fallo:

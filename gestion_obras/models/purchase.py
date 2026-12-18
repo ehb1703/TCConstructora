@@ -16,7 +16,7 @@ class PurchaseOrder(models.Model):
     # T0135 - Catálogo de campos: Proyecto Global = Bloque (project.blocks) de la obra de la orden. Opcional: una obra sin bloque
     # se consolida sola (revisión de Gaby, 9-dic-2026).
     proyecto_global_id = fields.Many2one('project.blocks', string='Proyecto Global', related='project_id.block_id', store=True)
-    # Regla 5: casilla de validación ejecutiva de Dirección para compras de $100,000 MXN o más
+    # Regla 5: casilla de validación ejecutiva de Dirección para compras desde el umbral de Compras > Ajustes (T0145)
     aprobado_direccion = fields.Boolean(string='Aprobado por Dirección', tracking=True, copy=False)
     requisicion_ids = fields.Many2many('requisition.materials', string='Requisiciones consolidadas', compute='_compute_requisicion_ids')
     # ---- T0142: solicitudes extraordinarias y aditivas ----

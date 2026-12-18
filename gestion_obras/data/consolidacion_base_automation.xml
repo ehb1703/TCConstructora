@@ -149,11 +149,11 @@ for move in records:
         </field>
     </record>
 
-    <!-- 5. Aprobación Ejecutiva por Umbral Financiero (> $100,000 MXN). "Al intentar confirmar la orden": el documento indica el estado
+    <!-- 5. Aprobación Ejecutiva por Umbral Financiero (T0145: el monto es un parámetro por empresa en Compras > Ajustes, inicial $100,000). "Al intentar confirmar la orden": el documento indica el estado
          "to approve", pero en Odoo el Responsable de Compras confirma directo a "purchase" sin pasar por él; para que ninguna orden
          del umbral se emita sin Dirección, la regla dispara al entrar a cualquiera de los dos estados. -->
     <record id="automatizacion_5_umbral" model="base.automation">
-        <field name="name">T0135 - 5. Aprobación Ejecutiva por Umbral Financiero (> $100,000 MXN)</field>
+        <field name="name">T0135 - 5. Aprobación Ejecutiva por Umbral Financiero (monto en Ajustes de Compras)</field>
         <field name="model_id" ref="purchase.model_purchase_order"/>
         <field name="trigger">on_create_or_write</field>
         <field name="trigger_field_ids" eval="[(6, 0, [ref('purchase.field_purchase_order__state')])]"/>
@@ -162,16 +162,16 @@ for move in records:
     </record>
 
     <record id="accion_5_umbral" model="ir.actions.server">
-        <field name="name">T0135 - -5. Aprobación Ejecutiva por Umbral Financiero (> $100,000 MXN)</field>
+        <field name="name">T0135 - 5. Aprobación Ejecutiva por Umbral Financiero (monto en Ajustes de Compras)</field>
         <field name="model_id" ref="purchase.model_purchase_order"/>
         <field name="base_automation_id" ref="automatizacion_5_umbral"/>
         <field name="usage">base_automation</field>
         <field name="state">code</field>
         <field name="code">
-UMBRAL_FINANCIERO = 100000.0  # $100,000.00 MXN
-
 for order in records:
-    if order.amount_total &gt;= UMBRAL_FINANCIERO:
+    # T0145: el umbral es un parámetro por empresa (Compras > Ajustes), ya no un monto fijo
+    UMBRAL_FINANCIERO = order.company_id.umbral_aprobacion_direccion
+    if UMBRAL_FINANCIERO and order.amount_total &gt;= UMBRAL_FINANCIERO:
         # Publicar notificación automática en el Chatter del documento
         order.message_post(
             body=f"⚠  **Alerta de Compra Mayorista**: Esta orden supera el umbral de "

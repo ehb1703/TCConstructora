@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- T0145 (a): umbral de aprobación de Dirección (regla 5 de T0135) como parámetro en Compras > Ajustes -->
+    <record id="res_config_settings_view_form_umbral_direccion" model="ir.ui.view">
+        <field name="name">res.config.settings.form.umbral.direccion</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="purchase.res_config_settings_view_form_purchase"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='po_order_approval']" position="after">
+                <setting id="umbral_aprobacion_direccion" string="Aprobación de Dirección"
+                         help="Las órdenes de compra de este monto o más necesitan la casilla 'Aprobado por Dirección' para emitirse al proveedor.">
+                    <field name="umbral_aprobacion_direccion"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
