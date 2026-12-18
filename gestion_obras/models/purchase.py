@@ -87,7 +87,9 @@ class PurchaseOrder(models.Model):
         presupuesto = self.env['gestion.obra.presupuesto'].search([('obra_id', '=', self.project_id.id), ('state', '=', 'approved')], limit=1)
         if not presupuesto:
             raise UserError(_('La obra %s no tiene Presupuesto Control aprobado: no se puede registrar la aditiva.') % self.project_id.display_name)
-        if self.tipo_solicitud == 'ordinaria':
+        # tipo_solicitud llega como 'Ordinaria' (default) u 'Ordinario'/'Extraordinario' (asistente, .title()): la comparación con
+        # 'ordinaria' en minúsculas nunca coincidía y toda solicitud salía como extraordinario
+        if (self.tipo_solicitud or '').strip().lower().startswith('ordinari'):
             tipo_movimiento = 'aditiva'
         else:
             tipo_movimiento = 'extraordinario'
@@ -155,11 +157,20 @@ class PurchaseOrder(models.Model):
         return total
 
 
+    def _oportunidad_compra(self):
+        """Oportunidad (licitación) de la compra: la de la orden (project_extra.lead_id) o la de su obra. purchase.order no tiene
+        'opportunity_id': abrir una cotización en borrador de una obra sin Kontrol tronaba (hallazgo 18-dic-2026)."""
+        self.ensure_one()
+        return self.lead_id or self.project_id.lead_id
+
     def _preoperative_budget_check(self):
         # Valida los importes de compra contra el presupuesto preoperativo, agrupando por tipo de insumo.
         self.ensure_one()
         Preoperativo = self.env['gestion.obra.presupuesto.preoperativo'].sudo()
-        preoperativo = Preoperativo.search([('lead_id', '=', self.opportunity_id.id)], limit=1)
+        oportunidad = self._oportunidad_compra()
+        if not oportunidad:   # sin licitación, buscar lead_id = False podría tomar el preoperativo de otra obra
+            return [(self.project_id, _('La obra no tiene oportunidad CRM (licitación) para su Presupuesto Preoperativo'))], []
+        preoperativo = Preoperativo.search([('lead_id', '=', oportunidad.id)], limit=1)
         if not preoperativo:
             return [(self.project_id, _('No existe Presupuesto Preoperativo'))], []
 
@@ -306,13 +317,13 @@ class PurchaseOrder(models.Model):
     def _guardar_lineas_preoperativo(self):
         #Guarda las líneas de la OC en el presupuesto preoperativo.
         self.ensure_one()
-        if not self.opportunity_id:
+        if not self._oportunidad_compra():
             raise UserError(_('La obra no tiene una oportunidad CRM relacionada. No es posible identificar el presupuesto preoperativo.'))
 
         Preoperativo = self.env['gestion.obra.presupuesto.preoperativo'].sudo()
-        preoperativo = Preoperativo.search([('lead_id', '=', self.opportunity_id.id)], limit=1)
+        preoperativo = Preoperativo.search([('lead_id', '=', self._oportunidad_compra().id)], limit=1)
         if not preoperativo:
-            raise UserError(_('No existe un Presupuesto Preoperativo para la oportunidad %s.') % self.opportunity_id.display_name)
+            raise UserError(_('No existe un Presupuesto Preoperativo para la oportunidad %s.') % self._oportunidad_compra().display_name)
 
         LineaPreoperativa = self.env['gestion.obra.presupuesto.preoperativo.line'].sudo()
         for linea in self.order_line.filtered(lambda l: not l.display_type and l.product_id):

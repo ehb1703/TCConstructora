@@ -63,10 +63,14 @@ class ProductTipoInsumoCatalogo(models.Model):
         help='Cuenta de gasto que reciben los insumos nuevos de este tipo (la exige Cotizaciones). La define el Administrador del Catálogo.',
         domain="[('deprecated', '=', False), ('account_type', 'not in', ('asset_receivable','liability_payable','asset_cash','liability_credit_card','off_balance'))]")
 
-    def write(self, values):
-        if values.get('cuenta_gasto_id'):
-            self.env.cr.execute('''UPDATE product_template pt SET property_account_expense_id = t1.cuenta_gasto_id
-                FROM (SELECT pt.id, pti.cuenta_gasto_id FROM product_tipo_insumo pti JOIN product_template pt ON pti.ID = pt.tipo_insumo_id 
-                    WHERE pti.id = ''' + str(self.id) + '''AND (pti.cuenta_gasto_id->>'1' != pt.property_account_expense_id->>'1' 
-                        OR pt.property_account_expense_id IS NULL)) as t1 WHERE pt.id =  t1.ID;''')
-        return super().write(vals)
+    def write(self, vals):
+        # Al cambiar la cuenta de gasto del tipo, sus insumos la reciben (en la empresa activa: el campo es por compañía).
+        # Antes: SQL armado con texto, ANTES de guardar (leía la cuenta vieja), un solo registro y `vals` inexistente: editar cualquier
+        # tipo de insumo tronaba con NameError (hallazgo 18-dic-2026).
+        res = super().write(vals)
+        if vals.get('cuenta_gasto_id'):
+            for tipo in self.filtered('cuenta_gasto_id'):
+                insumos = self.env['product.template'].search([('tipo_insumo_id', '=', tipo.id)])
+                insumos.filtered(lambda p: p.property_account_expense_id != tipo.cuenta_gasto_id).write(
+                    {'property_account_expense_id': tipo.cuenta_gasto_id.id})
+        return res

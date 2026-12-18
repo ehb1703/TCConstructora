@@ -89,7 +89,7 @@ class GestionObraModificacion(models.Model):
         for rec in self:
             monto_total_afectacion = sum(rec.linea_ids.mapped('monto_efecto'))
             if rec.tipo_movimiento == 'transferencia':
-                if len(self.linea_ids.filtered(lambda m: m.tipo_movimiento in ('extraordinaro'))) != 0:
+                if len(self.linea_ids.filtered(lambda m: m.tipo_movimiento == 'extraordinario')) != 0:
                     raise UserError(_('No es un movimiento adecuado para la Transferencia.'))
                 if monto_total_afectacion != 0.0:
                     raise UserError(_('El monto afectado en una transferencia debe de ser 0.'))
@@ -166,12 +166,15 @@ class GestionObraModificacion(models.Model):
                 if not linea.product_id or not linea.product_id.default_code:
                     raise UserError(_('Un extraordinario requiere el desglose por insumo con referencia interna (línea: %s).', linea.descripcion or '-'))
         
-        if self.tipo_movimiento in ('deductiva', 'orden_cambio'):
-            for partida in self.linea_ids.partida_id:
-                efecto = sum(self.linea_ids.filtered(lambda l: l.partida_id == partida).mapped('monto_efecto'))
-                if moneda.compare_amounts(partida.monto_control + efecto, 0) < 0:
-                    raise UserError(_('La partida %(p)s quedaría con saldo negativo (control %(c)s, movimiento %(m)s).',
-                                      p=partida.display_name, c=partida.monto_control, m=efecto))
+        if self.tipo_movimiento == 'deductiva':
+            # El saldo vive en el Kontrol por tipo de insumo (la partida ya no tiene monto_control)
+            Kontrol = self.env['gestion.obra.kontrol.insumo']
+            for tipo in self.linea_ids.tipo_id:
+                kontrol = Kontrol.search([('presupuesto_id', '=', self.presupuesto_id.id), ('tipo_insumo_id', '=', tipo.id)], limit=1)
+                efecto = sum(self.linea_ids.filtered(lambda l: l.tipo_id == tipo).mapped('monto_efecto'))
+                if moneda.compare_amounts(kontrol.monto_control + efecto, 0) < 0:
+                    raise UserError(_('El tipo de insumo %(p)s quedaría con saldo negativo (control %(c)s, movimiento %(m)s).',
+                                      p=tipo.display_name, c=kontrol.monto_control, m=efecto))
 
     def action_enviar(self):
         for rec in self:
@@ -197,13 +200,13 @@ class GestionObraModificacion(models.Model):
 
             rec._validar_desglose()
             presupuesto = rec.presupuesto_id
-            primera = presupuesto.partidas_ids[:1]
+            primera = presupuesto.partida_ids[:1]   # antes 'partidas_ids' (no existe): toda aprobación final tronaba
             secuencia = max(presupuesto.partida_ids.mapped('sequence'),default=0) + 1
             if rec.tipo_movimiento == 'extraordinario':
                 for linea in rec.linea_ids:
                     # Crear una partida por cada concepto
                     partida = self.env['gestion.obra.partida'].with_context(gestion_obras_sistema=True).create({'presupuesto_id': presupuesto.id,
-                        'es_extraordinario': True, 'sequence': secuencia, 'concept_id': linea.concept_id.id, 'product_id': linea.product_id.id,
+                        'es_extraordinario': True, 'sequence': secuencia, 'product_id': linea.product_id.id,
                         'cantidad_base': linea.cantidad, 'precio_unitario_base': linea.precio_unitario, 'indirecto': primera.indirecto, 
                         'financiamiento': primera.financiamiento, 'utilidad': primera.utilidad, 'adicionales': primera.adicionales})
                     # Asociar la línea con su partida
@@ -214,13 +217,13 @@ class GestionObraModificacion(models.Model):
                     rec.env.cr.execute('''SELECT pt.tipo_insumo_id, indirecto, financiamiento, utilidad, adicionales, 
                             SUM(cantidad_concepto * monto_total_partida) IMPORTE
                         FROM gestion_obra_partida gop JOIN product_product pp ON gop.PRODUCT_ID = pp.id JOIN product_template pt ON pp.product_tmpl_id = pt.id
-                        WHERE gop.presupuesto_id = 18 ''' + str(presupuesto.id)  + ''' AND gop.es_extraordinario is True 
+                        WHERE gop.presupuesto_id = %s AND gop.es_extraordinario is True 
                         AND NOT EXISTS (SELECT * FROM gestion_obra_kontrol_insumo goki WHERE goki.presupuesto_id = gop.presupuesto_id 
-                            AND pt.tipo_insumo_id = goki.tipo_insumo_id) GROUP BY 1, 2, 3, 4, 5''')
+                            AND pt.tipo_insumo_id = goki.tipo_insumo_id) GROUP BY 1, 2, 3, 4, 5''', (presupuesto.id,))
                     insumos = rec.env.cr.dictfetchall()
                     if insumos:
                         for x in insumos:
-                            kontrol = self.env['gestion.obra.kontrol.insumo'].create({'presupuesto_id': presupuesto.id, 'tipo_insumo_id': x[tipo_insumo_id]})
+                            kontrol = self.env['gestion.obra.kontrol.insumo'].create({'presupuesto_id': presupuesto.id, 'tipo_insumo_id': x['tipo_insumo_id']})
 
             rev = max(rec.presupuesto_id.modificacion_ids.filtered(lambda m: m.state == 'approved').mapped('numero_revision') or [0]) + 1
             rec.write({'state': 'approved', 'aprobo_direccion_id': self.env.user.id, 'numero_revision': rev})
@@ -259,8 +262,11 @@ class GestionObraModificacion(models.Model):
                                 % ', '.join(sin_apu.mapped(lambda l: l.product_id.display_name or l.descripcion or '-')))
             for linea in rec.linea_ids:
                 apu = self.env['gestion.obra.modificacion.apu'].search([('linea_id', '=', linea.id)])
-                linea.precio_unitario = apu.importe
-                linea.importe = linea.precio_unitario * cantidad
+                linea.precio_unitario = sum(apu.mapped('importe'))
+                linea.importe = linea.precio_unitario * linea.cantidad
+                # mismo criterio que el onchange de la línea: aditiva/extraordinario suman, deductiva resta
+                linea.monto_efecto = -linea.importe if (linea.tipo_movimiento or rec.tipo_movimiento) == 'deductiva' else linea.importe
+            rec._actualizar_monto_total()
             rec.write({'apu_responsable_id': self.env.user.id, 'apu_fecha': fields.Datetime.now()})
             rec._message_log(body=_('APU registrado por %(u)s: precio unitario autorizado aplicado a %(n)s línea(s).',
                                     u=self.env.user.name, n=len(rec.linea_ids)))
