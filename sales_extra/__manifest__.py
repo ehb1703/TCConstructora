@@ -14,7 +14,9 @@ Factura de Anticipo automática al confirmar orden de venta
     'category': 'Sales/Sales',
     'depends': ['base', 'product', 'sale_project', 'product_unspsc', 'purchase'],
     'data': [
-	'data/insumos_catalogo_data.xml',
+	# 'data/insumos_catalogo_data.xml' (semilla T0113/T0114: categoría 020 y familia 001) se retiró el 21-dic-2026: la clasificación la lleva
+	# catalogo_tc y en pruebas la familia 001 se recreó sin su xml_id, así que cada -u intentaba duplicarla y fallaba (código único).
+	# Los registros que ya existen no se borran (eran noupdate).
         'security/ir.model.access.csv',        
         'views/product_views.xml',
         'views/sale_catalog_views.xml',

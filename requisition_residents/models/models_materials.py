@@ -70,7 +70,9 @@ class requisitionMaterials(models.Model):
                 f'{html_escape(_('a'))} <b>{html_escape((new_stage and new_stage.name) or '-')}</b>.</p>')
 
         body = '<div>' + ''.join(parts) + '</div>'
-        self.message_post(body=Markup(body), message_type='comment', subtype_xmlid='mail.mt_note')
+        # Nota interna en el historial. _message_log no exige correo al autor: con message_post, un usuario sin correo (hay uno real en
+        # pruebas) no podía enviar la requisición a autorización (hallazgo 21-dic-2026).
+        self._message_log(body=Markup(body))
 
 
     def _validar_motivo_lineas(self):

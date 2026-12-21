@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Herencias de Compras de gestion_obras en un solo archivo (revisión de Gaby): candado presupuestal (T0121) y consolidación (T0135).
-from odoo import _, api, fields, models
+from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
@@ -134,10 +134,13 @@ class PurchaseOrder(models.Model):
                                       s=order.currency_id.symbol, m=f"{order.monto_extraordinario:,.2f}"),
                                partner_ids=destinatarios.partner_id.ids, subtype_xmlid='mail.mt_comment',
                                author_id=self.env.ref('base.partner_root').id)   # aviso automático: no depende del correo de quien consolida
+            # Actividades a nombre del sistema (como el aviso): asignarlas notifica al responsable con el usuario actual como autor y, si
+            # este no tiene correo, fallaba toda la generación de la cotización (hallazgo 21-dic-2026)
+            sistema = order.with_user(SUPERUSER_ID)
             for u in pu:
-                order.activity_schedule('mail.mail_activity_data_todo', user_id=u.id, summary=_('APU: solicitud extraordinaria %s') % order.name)
+                sistema.activity_schedule('mail.mail_activity_data_todo', user_id=u.id, summary=_('APU: solicitud extraordinaria %s') % order.name)
             if order.user_id:
-                order.activity_schedule('mail.mail_activity_data_todo', user_id=order.user_id.id,
+                sistema.activity_schedule('mail.mail_activity_data_todo', user_id=order.user_id.id,
                                         summary=_('Seguimiento: cotizar insumos extraordinarios %s') % order.name)
     
 
@@ -279,8 +282,9 @@ class PurchaseOrder(models.Model):
 
             sin_presupuesto, excedidas = order._budget_check()
             symbol = order.company_id.currency_id.symbol
-            partes = [_('La obra %(obra)s no tiene Presupuesto Control aprobado (%(estado)s)', obra=obra.display_name, estado=estado)
-                for obra, estado in sin_presupuesto]
+            # sin_presupuesto mezcla registros (la obra) y textos (insumo o tipo): se muestran tal cual (hallazgo 21-dic-2026: el aviso
+            # tronaba con "'str' object has no attribute 'display_name'" y no se podía abrir la orden)
+            partes = [_('%(obra)s: %(estado)s', obra=getattr(obra, 'display_name', obra), estado=estado) for obra, estado in sin_presupuesto]
             partes += [_('Tipo de insumo %(tipo)s: solicitado %(s)s %(req)s, disponible %(s)s %(disp)s, déficit %(s)s %(def)s', tipo=tipo.display_name,
                 s=symbol, req=f'{req:,.2f}', disp=f'{disp:,.2f}', **{'def': f'{req - disp:,.2f}'}) for tipo, req, disp in excedidas]
             extra = order._check_extraordinarios()
@@ -359,12 +363,13 @@ class PurchaseOrder(models.Model):
             return True
 
         if excedidas:
+            # Kontrol por tipo de insumo: sus campos son codigo/nombre (con code/name el bloqueo tronaba en lugar de explicarse)
             exceeded_errors = [
-                _("- Partida Analitica: [%s] %s\n"
+                _("- Tipo de insumo: [%s] %s\n"
                   "  * Monto Solicitado en OC: %s %s\n"
                   "  * Saldo Disponible Kontrol: %s %s\n"
                   "  * Sobregiro / Deficit: %s %s") % (
-                    a.code or 'S/C', a.name, f"{req:,.2f}", symbol, f"{disp:,.2f}", symbol, f"{req - disp:,.2f}", symbol)
+                    a.codigo or 'S/C', a.nombre, f"{req:,.2f}", symbol, f"{disp:,.2f}", symbol, f"{req - disp:,.2f}", symbol)
                 for a, req, disp in excedidas]
             raise UserError(_(
                 "BLOQUEO DE SEGURIDAD PRESUPUESTAL - ORDEN DE COMPRA %s\n\n"
