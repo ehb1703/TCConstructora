@@ -68,7 +68,7 @@ for order in records:
             if linea_apu:
                 precio_limite = linea_apu.precio_unitario
 
-        if line.price_unit &gt; precio_limite and not is_cost_manager:
+        if line.price_unit > precio_limite and not is_cost_manager:
             raise UserError(
                 f"El precio unitario del insumo '{line.product_id.display_name}' (${line.price_unit:,.2f}) "
                 f"supera el precio tope autorizado (${precio_limite:,.2f}) para este frente.\n\n"
@@ -132,7 +132,7 @@ for move in records:
         po_line = line.purchase_line_id
         if po_line:
             # 1. Validar que la cantidad facturada no supere lo recibido físicamente en obra
-            if line.quantity &gt; po_line.qty_received:
+            if line.quantity > po_line.qty_received:
                 raise UserError(
                     f"Discrepancia en 3-Way Matching para el insumo '{line.product_id.display_name}':\n"
                     f"La cantidad a facturar ({line.quantity} {line.product_uom_id.name}) supera la cantidad "
@@ -140,7 +140,7 @@ for move in records:
                 )
 
             # 2. Validar que el precio unitario facturado no exceda el precio negociado en la OC
-            if line.price_unit &gt; po_line.price_unit:
+            if line.price_unit > po_line.price_unit:
                 raise UserError(
                     f"Discrepancia de precio para el insumo '{line.product_id.display_name}':\n"
                     f"El precio unitario facturado (${line.price_unit:,.2f}) es mayor al precio negociado "
@@ -171,7 +171,7 @@ for move in records:
 UMBRAL_FINANCIERO = 100000.0  # $100,000.00 MXN
 
 for order in records:
-    if order.amount_total &gt;= UMBRAL_FINANCIERO:
+    if order.amount_total >= UMBRAL_FINANCIERO:
         # Publicar notificación automática en el Chatter del documento
         order.message_post(
             body=f"⚠  **Alerta de Compra Mayorista**: Esta orden supera el umbral de "

@@ -14,6 +14,7 @@ Submódulos de esta versión:
 - Presupuesto Kontrol: base congelada, aditivas, deductivas, extraordinarios y órdenes de cambio.
 - Contabilidad analítica Kontrol: planes N1 a N5, N1 obligatorio, frente y partida en las tareas.
 - Matriz jerárquica de autorizaciones: niveles 1 a 4, candados de aprobación y ordenación exclusiva de pagos.
+- Control documental de contrarrecibos vinculados a OC, recepción y CFDI sin afectar pasivo hasta autorización.
     """,
     'category': 'Gestión Presupuestal',
     'depends': ['base', 'mail', 'account', 'analytic', 'purchase', 'hr_timesheet', 'sale_timesheet', 'stock_analytic', 'account_batch_payment', 
@@ -41,7 +42,7 @@ Submódulos de esta versión:
         'views/consolidacion_compras_views.xml',
         'wizard/consolidacion_crear_rfq_views.xml',
         'data/consolidacion_base_automation.xml',
-        # T0121 Candado e Integración con el Módulo de Compras
+        'views/model_contrarecibo_views.xml',
     ],
     # 'demo': ['data/kontrol_analitica_demo.xml',],
     'pre_init_hook': 'pre_init_hook',

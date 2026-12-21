@@ -5,7 +5,7 @@
         <record id="calif_mail_tmpl_convocatoria_autorizacion" model="mail.template">
             <field name="name">Solicitud de Autorización de Convocatoria</field>
             <field name="model_id" ref="crm.model_crm_lead"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">[Convocatoria] Solicitud de autorización - {{object.name}}</field>
             <field name="body_html" type="html">
@@ -41,7 +41,7 @@
         <record id="mail_tmpl_bases_solicitud" model="mail.template">
             <field name="name">Solicitud de Autorización de Compra de Bases</field>
             <field name="model_id" ref="crm.model_crm_lead"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">[Bases] Solicitud de autorización - {{object.name}}</field>
             <field name="body_html" type="html">
@@ -77,7 +77,7 @@
         <record id="mail_tmpl_bases_autorizar" model="mail.template">
             <field name="name">Compra de bases</field>
             <field name="model_id" ref="purchase.model_purchase_order"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">[Orden de Compra] Base - {{object.name}}</field>
             <field name="body_html" type="html">
@@ -102,7 +102,7 @@
         <record id="mail_tmpl_visita_recordatorio" model="mail.template">
             <field name="name">Recordatorio de Visita de Obra</field>
             <field name="model_id" ref="crm.model_crm_lead"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">[Visita de Obra] Recordatorio - {{object.name}}</field>
             <field name="body_html" type="html">
@@ -127,7 +127,7 @@
         <record id="mail_tmpl_apertura_recordatorio" model="mail.template">
             <field name="name">Recordatorio junta de apertura de propuestas</field>
             <field name="model_id" ref="crm.model_crm_lead"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">[Junta de apertura de propuestas] Recordatorio - {{ object.name }}</field>
             <field name="body_html" type="html">
@@ -152,9 +152,9 @@
         <record id="mail_tmpl_fallo_ganado" model="mail.template">
             <field name="name">Notificación fallo GANADO</field>
             <field name="model_id" ref="crm.model_crm_lead"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <!-- Deja email_to vacío para que sea configurable desde la UI -->
-            <field name="email_to">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_to">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="subject">[Fallo] Resultado GANADO - {{ object.name }}</field>
             <field name="body_html" type="html">
                 <div style="font-family: Arial, sans-serif; font-size: 14px; color: #333;">
@@ -178,7 +178,7 @@
         <record id="fallo_ganado_mail_tmpl_directores" model="mail.template">
             <field name="name">Notificación fallo GANADO a Directores</field>
             <field name="model_id" ref="crm.model_crm_lead"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">[Fallo GANADO] Notificación a Dirección - {{ object.name }}</field>
             <field name="body_html" type="html">
@@ -205,7 +205,7 @@
         <record id="mail_tmpl_junta_line_recordatorio" model="mail.template">
             <field name="name">Recordatorio de Junta de Aclaración de Dudas (Línea)</field>
             <field name="model_id" ref="project_extra.model_crm_junta_line"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">[Junta de Aclaración de Dudas] Recordatorio - {{ object.lead_id.name }}</field>
             <field name="body_html" type="html">
@@ -257,7 +257,7 @@
         <record id="mail_tmpl_junta_line_deadline" model="mail.template">
             <field name="name">Recordatorio Fecha Límite Preguntas (Línea Junta)</field>
             <field name="model_id" ref="project_extra.model_crm_junta_line"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">[URGENTE] Fecha Límite para Envío de Preguntas - {{ object.lead_id.name }}</field>
             <field name="body_html" type="html">
@@ -295,7 +295,7 @@
         <record id="mail_tmpl_refrendo_alerta" model="mail.template">
             <field name="name">Alerta de Vencimiento de Refrendo</field>
             <field name="model_id" ref="project_extra.model_crm_refrendo"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="subject">[Refrendo] Alerta de vencimiento - {{object.dependencia_id.name}}</field>
             <field name="body_html" type="html">
                 <div style="font-family: Arial, sans-serif; font-size: 14px; color: #333;">

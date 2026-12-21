@@ -5,7 +5,7 @@
         <record id="mail_tmpl_purchase_comprador" model="mail.template">
             <field name="name">Asignación de comprador</field>
             <field name="model_id" ref="purchase.model_purchase_order"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">[Compras] Asignación de solicitud {{object.name}}</field>
             <field name="body_html" type="html">
