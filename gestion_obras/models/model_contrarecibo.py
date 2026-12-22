@@ -131,9 +131,9 @@ class AccountContrarecibo(models.Model):
                 'ref': f'{rec.name} / {rec.cfdi_uuid}', 'purchase_id': rec.purchase_id.id, 
                 'invoice_line_ids': [(0, 0, {'name': _('Liquidación parcial/total Contrarrecibo %s') % rec.name, 'quantity': 1.0, 
                     'price_unit': rec.monto_programado,})],}
-            if self.purchase_id.project_id:
-                distribution = {self.analytic_id.id: 100}
-                bill_vals['analytic_distribution'] = distribution
+            if rec.purchase_id.project_id.account_id:
+                # (22-dic-2026) usaba self.analytic_id, campo inexistente: autorizar el pago de una OC de obra tronaba. La analítica es la de la obra.
+                bill_vals['invoice_line_ids'][0][2]['analytic_distribution'] = {str(rec.purchase_id.project_id.account_id.id): 100}
 
             bill = self.env['account.move'].create(bill_vals)
             # Adjuntar PDF y XML al chatter de la factura

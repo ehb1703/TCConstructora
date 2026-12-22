@@ -31,6 +31,7 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='tipo_insumo_id']" position="before">
                 <field name="presupuesto_administrativo" invisible="not purchase_ok"/>
+                <field name="requiere_contrato" invisible="not presupuesto_administrativo"/>
             </xpath>
         </field>
     </record>
@@ -47,6 +48,7 @@
                 <field name="tipo_insumo_id" string="Tipo de gasto"/>
                 <field name="uom_id" optional="show"/>
                 <field name="property_account_expense_id" optional="show"/>
+                <field name="requiere_contrato" optional="show"/>
                 <field name="presupuesto_administrativo" column_invisible="1"/>
             </list>
         </field>

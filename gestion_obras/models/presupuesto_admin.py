@@ -427,12 +427,32 @@ class PresupuestoAdminModificacion(models.Model):
                         raise UserError(_('La reducción de %(p)s en %(d)s deja el mes %(m)s en negativo (disponible %(v)s).',
                                           p=producto.display_name, d=depto.name, m=dict(MESES)[mes], v=f'{vigentes[mes]:,.2f}'))
 
+    def _validar_consumo(self):
+        """Una deductiva o el origen de un traspaso no puede dejar el mes del grupo × departamento por debajo de lo ya consumido en compras
+        (comprometido + real; T0139 fase 2)."""
+        self.env.flush_all()   # vista SQL: escribir lo pendiente antes de leer
+        Control = self.env['gestion.presupuesto.admin.control'].sudo()
+        for m in self:
+            netos = {}
+            for l in m.linea_ids:
+                k = (l.product_id.categoria_insumo_id, l.department_id)
+                netos[k] = netos.get(k, 0.0) + l.monto_efecto
+            for (grupo, depto), neto in netos.items():
+                if float_compare(neto, 0, precision_digits=2) >= 0:
+                    continue
+                saldo = sum(Control.search([('presupuesto_id', '=', m.presupuesto_id.id), ('mes', '=', m.mes_aplicacion),
+                                            ('categoria_insumo_id', '=', grupo.id), ('department_id', '=', depto.id)]).mapped('saldo'))
+                if float_compare(saldo + neto, 0, precision_digits=2) < 0:
+                    raise UserError(_('La reducción deja al grupo %(g)s de %(d)s en %(m)s por debajo de lo ya comprado (saldo disponible %(s)s).',
+                                      g=grupo.display_name, d=depto.name, m=dict(MESES)[m.mes_aplicacion], s=f'{saldo:,.2f}'))
+
     def action_enviar(self):
         exigir_nivel(self.env, NIVEL_4, 'enviar la modificación del Presupuesto Administrativo')
         for m in self:
             if m.state != 'draft':
                 raise UserError(_('Solo se envía una modificación en Borrador.'))
         self._validar()
+        self._validar_consumo()
         self.with_context(**{SISTEMA: _TOKEN}).write({'state': 'pending'})
         return True
 
@@ -444,6 +464,7 @@ class PresupuestoAdminModificacion(models.Model):
             if m.presupuesto_id.state != 'approved':
                 raise UserError(_('El presupuesto no está aprobado.'))
         self._validar()
+        self._validar_consumo()
         sistema = {SISTEMA: _TOKEN}
         for m in self:
             pres = m.presupuesto_id

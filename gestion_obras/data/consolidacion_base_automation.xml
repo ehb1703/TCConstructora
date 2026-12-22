@@ -44,7 +44,8 @@ for rec in records:
         <field name="model_id" ref="purchase.model_purchase_order"/>
         <field name="trigger">on_create_or_write</field>
         <field name="trigger_field_ids" eval="[(6, 0, [ref('purchase.field_purchase_order__state')])]"/>
-        <field name="filter_domain">[('state', 'in', ['to approve', 'purchase'])]</field>
+        <!-- T0139 fase 2: el precio tope por frente es de obra; las compras administrativas las controlan su presupuesto y su matriz -->
+        <field name="filter_domain">[('state', 'in', ['to approve', 'purchase']), ('es_administrativa', '=', False)]</field>
     </record>
 
     <record id="accion_2_precio_limite" model="ir.actions.server">
@@ -158,7 +159,8 @@ for move in records:
         <field name="trigger">on_create_or_write</field>
         <field name="trigger_field_ids" eval="[(6, 0, [ref('purchase.field_purchase_order__state')])]"/>
         <field name="filter_pre_domain">[('state', 'not in', ['to approve', 'purchase'])]</field>
-        <field name="filter_domain">[('state', 'in', ['to approve', 'purchase'])]</field>
+        <!-- T0139 fase 2: las compras administrativas se autorizan con su matriz (la regla de $100k de Dirección es para obra, Gaby 22-dic) -->
+        <field name="filter_domain">[('state', 'in', ['to approve', 'purchase']), ('es_administrativa', '=', False)]</field>
     </record>
 
     <record id="accion_5_umbral" model="ir.actions.server">

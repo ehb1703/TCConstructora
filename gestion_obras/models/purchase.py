@@ -273,11 +273,15 @@ class PurchaseOrder(models.Model):
         return sin_presupuesto, excedidas
 
 
-    @api.depends('order_line.price_subtotal', 'currency_id', 'state', 'project_id', 'modificacion_id.state', 'order_line.tipo_requerimiento')
+    @api.depends('order_line.price_subtotal', 'currency_id', 'state', 'project_id', 'modificacion_id.state', 'order_line.tipo_requerimiento',
+                 'department_id', 'es_administrativa', 'aprobo_admin1_id', 'aprobo_admin2_id')
     def _compute_budget_warning(self):
         for order in self:
             order.budget_warning = False
-            if order.state not in ('draft', 'sent', 'to approve') or not order.id or not order.project_id:
+            if order.state not in ('draft', 'sent', 'to approve') or not order.id:
+                continue
+            if not order.project_id:
+                order.budget_warning = order._aviso_admin() if order.es_administrativa else False   # T0139 fase 2
                 continue
 
             sin_presupuesto, excedidas = order._budget_check()
@@ -358,9 +362,9 @@ class PurchaseOrder(models.Model):
                               "extraordinaria/aditiva debe tener su APU, la autorizacion de Direccion y la actualizacion del Presupuesto "
                               "Kontrol (REV) antes de confirmar.", o=self.name, m=motivo))
         if not self.project_id:
-            # T0121 (regla vigente desde el 3-dic): una orden sin obra (oficina, administrativas) no la controla el presupuesto de obra.
-            # La reescritura del #80 la perdió y bloqueaba toda compra sin obra (hallazgo 21-dic-2026).
-            return False
+            # T0121 (regla vigente desde el 3-dic): una orden sin obra no la controla el presupuesto de obra. Si es una compra ADMINISTRATIVA
+            # (insumos del Presupuesto Administrativo) la controla su presupuesto (T0139 fase 2); las demás sin obra pasan como antes.
+            return self._check_presupuesto_admin()
         sin_presupuesto, excedidas = self._budget_check()
         if sin_presupuesto:
             self._guardar_lineas_preoperativo()

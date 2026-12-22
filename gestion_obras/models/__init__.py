@@ -13,3 +13,4 @@ from . import consolidacion_expediente   # T0135 -> T0136
 from . import res_config   # T0145: umbral de aprobación de Dirección en Compras > Ajustes
 from . import model_contrarecibo
 from . import presupuesto_admin   # T0139: Presupuesto Administrativo anual
+from . import presupuesto_admin_compras   # T0139 fase 2: compras, control y contrarecibo (después de purchase y model_contrarecibo)

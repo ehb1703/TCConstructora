@@ -36,6 +36,8 @@ class ProductoAdministrativo(models.Model):
 
     presupuesto_administrativo = fields.Boolean(string='Presupuesto Administrativo', tracking=True,
         help='Insumo de gasto administrativo (ej. GO01). Se clasifica en un grupo administrativo, su tipo es 005 o 006 y no lleva Clave TC.')
+    requiere_contrato = fields.Boolean(string='Requiere contrato', tracking=True,
+        help='Regla de los 4 elementos: el contrarecibo de una compra con este insumo (rentas, honorarios, servicios) exige el contrato firmado.')
 
     CAMPOS_ADMINISTRATIVO = {'presupuesto_administrativo', 'categoria_insumo_id', 'tipo_insumo_id', 'familia_insumo_id', 'clave_insumo', 'default_code'}
 

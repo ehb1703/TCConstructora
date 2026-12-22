@@ -68,4 +68,9 @@
         <field name="model_id" ref="model_gestion_presupuesto_admin_linea"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+    <record id="rule_presupuesto_admin_control_empresa" model="ir.rule">
+        <field name="name">T0139: control del Presupuesto Administrativo solo de las empresas permitidas</field>
+        <field name="model_id" ref="model_gestion_presupuesto_admin_control"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

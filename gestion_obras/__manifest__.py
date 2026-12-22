@@ -45,6 +45,7 @@ Submódulos de esta versión:
         'wizard/consolidacion_crear_rfq_views.xml',
         'data/consolidacion_base_automation.xml',
         'views/model_contrarecibo_views.xml',
+        'views/presupuesto_admin_compras_views.xml',   # T0139 fase 2 (hereda la vista de contrarecibos)
     ],
     # 'demo': ['data/kontrol_analitica_demo.xml',],
     'pre_init_hook': 'pre_init_hook',

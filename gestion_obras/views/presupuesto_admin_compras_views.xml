@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- T0139 fase 2: Presupuesto Administrativo en Compras (departamento, matriz de autorización), consulta de control y contrarecibo -->
+
+    <record id="view_purchase_order_form_presupuesto_admin" model="ir.ui.view">
+        <field name="name">purchase.order.form.presupuesto.admin</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_aprobar_admin" string="Aprobar (Presupuesto Administrativo)" type="object" class="btn-primary"
+                        invisible="not es_administrativa or matriz_admin_completa or state not in ('draft', 'sent')"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="es_administrativa" invisible="1"/>
+                <field name="department_id" invisible="project_id" required="es_administrativa" readonly="state not in ('draft', 'sent')"
+                       options="{'no_create': True}"/>
+            </xpath>
+            <xpath expr="//notebook" position="before">
+                <div class="alert alert-info" role="alert" invisible="not es_administrativa">
+                    <b>Compra administrativa</b> (Presupuesto Administrativo). Autorización requerida: <field name="matriz_admin" class="d-inline"/>
+                    <field name="matriz_admin_completa" invisible="1"/>
+                    <div invisible="not aprobo_admin1_id">Aprobación 1: <field name="aprobo_admin1_id" class="d-inline" readonly="1"/>
+                        <field name="fecha_admin1" class="d-inline" readonly="1"/></div>
+                    <div invisible="not aprobo_admin2_id">Aprobación 2: <field name="aprobo_admin2_id" class="d-inline" readonly="1"/>
+                        <field name="fecha_admin2" class="d-inline" readonly="1"/></div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_search_presupuesto_admin" model="ir.ui.view">
+        <field name="name">purchase.order.search.presupuesto.admin</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="compras_administrativas" string="Compras administrativas" domain="[('es_administrativa', '=', True)]"/>
+                <filter name="por_departamento" string="Departamento solicitante" context="{'group_by': 'department_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Contrarecibo: elemento 4 (contrato firmado) -->
+    <record id="view_account_contrarecibo_form_presupuesto_admin" model="ir.ui.view">
+        <field name="name">account.contrarecibo.form.presupuesto.admin</field>
+        <field name="model">account.contrarecibo</field>
+        <field name="inherit_id" ref="gestion_obras.view_account_contrarecibo_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='evidencia_servicio']" position="after">
+                <field name="es_administrativa" invisible="1"/>
+                <field name="requiere_contrato" invisible="1"/>
+                <field name="contrato_firmado_filename" invisible="1"/>
+                <field name="contrato_firmado" filename="contrato_firmado_filename" invisible="not requiere_contrato"
+                       required="requiere_contrato" readonly="state != 'borrador'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Consulta (Vista 3 del documento): autorizado, comprometido, real y saldo -->
+    <record id="view_presupuesto_admin_control_pivot" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.control.pivot</field>
+        <field name="model">gestion.presupuesto.admin.control</field>
+        <field name="arch" type="xml">
+            <pivot string="Saldo del Presupuesto Administrativo" sample="1">
+                <field name="categoria_insumo_id" type="row"/>
+                <field name="department_id" type="row"/>
+                <field name="mes" type="col"/>
+                <field name="autorizado" type="measure"/>
+                <field name="comprometido" type="measure"/>
+                <field name="real" type="measure"/>
+                <field name="saldo" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_presupuesto_admin_control_graph" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.control.graph</field>
+        <field name="model">gestion.presupuesto.admin.control</field>
+        <field name="arch" type="xml">
+            <graph string="Saldo del Presupuesto Administrativo" type="bar" sample="1">
+                <field name="mes"/>
+                <field name="saldo" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_presupuesto_admin_control_list" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.control.list</field>
+        <field name="model">gestion.presupuesto.admin.control</field>
+        <field name="arch" type="xml">
+            <list string="Saldo del Presupuesto Administrativo" create="0" edit="0" delete="0">
+                <field name="ejercicio"/>
+                <field name="mes"/>
+                <field name="categoria_insumo_id"/>
+                <field name="department_id"/>
+                <field name="product_id"/>
+                <field name="order_id"/>
+                <field name="autorizado" sum="Autorizado"/>
+                <field name="comprometido" sum="Comprometido"/>
+                <field name="real" sum="Real"/>
+                <field name="saldo" sum="Saldo"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_presupuesto_admin_control_search" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.control.search</field>
+        <field name="model">gestion.presupuesto.admin.control</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="categoria_insumo_id"/>
+                <field name="department_id"/>
+                <field name="product_id"/>
+                <field name="order_id"/>
+                <field name="presupuesto_id"/>
+                <filter name="por_grupo" string="Grupo (tipo de gasto)" context="{'group_by': 'categoria_insumo_id'}"/>
+                <filter name="por_departamento" string="Departamento" context="{'group_by': 'department_id'}"/>
+                <filter name="por_mes" string="Mes" context="{'group_by': 'mes'}"/>
+                <filter name="por_ejercicio" string="Ejercicio" context="{'group_by': 'ejercicio'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_presupuesto_admin_control" model="ir.actions.act_window">
+        <field name="name">Saldo del Presupuesto Administrativo</field>
+        <field name="res_model">gestion.presupuesto.admin.control</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Autorizado, comprometido, real y saldo</p>
+            <p>Por grupo (tipo de gasto), departamento y mes. Comprometido = órdenes de compra administrativas confirmadas sin facturar;
+               real = facturas de proveedor publicadas; importes sin IVA en moneda de la empresa.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_presupuesto_admin_control" name="Saldo Presupuesto Administrativo" parent="menu_presupuestos_gestion_obra"
+              action="action_presupuesto_admin_control" sequence="33"/>
+</odoo>
