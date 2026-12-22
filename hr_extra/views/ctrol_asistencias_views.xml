@@ -115,9 +115,9 @@
                 <filter string="Validación OK" name="status_success" domain="[('status', '=', 'success')]"/>
                 <filter string="Validación Error" name="status_error" domain="[('status', '=', 'error')]"/>
                 <separator/>
-                <filter string="Hoy" name="today" domain="[('check_date_local', '&gt;=', context_today().strftime('%Y-%m-%d 00:00:00')), ('check_date_local', '&lt;=', context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
-                <filter string="Esta Semana" name="this_week" domain="[('check_date_local', '&gt;=', (context_today() - relativedelta(weeks=1)).strftime('%Y-%m-%d 00:00:00')), ('check_date_local', '&lt;=', context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
-                <filter string="Ayer" name="yesterday" domain="[('check_date_local', '&gt;=', (context_today() - relativedelta(days=1)).strftime('%Y-%m-%d 00:00:00')), ('check_date_local', '&lt;=', (context_today() - relativedelta(days=1)).strftime('%Y-%m-%d 23:59:59'))]"/>
+                <filter string="Hoy" name="today" domain="[('check_date_local', '>=', context_today().strftime('%Y-%m-%d 00:00:00')), ('check_date_local', '&lt;=', context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
+                <filter string="Esta Semana" name="this_week" domain="[('check_date_local', '>=', (context_today() - relativedelta(weeks=1)).strftime('%Y-%m-%d 00:00:00')), ('check_date_local', '&lt;=', context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
+                <filter string="Ayer" name="yesterday" domain="[('check_date_local', '>=', (context_today() - relativedelta(days=1)).strftime('%Y-%m-%d 00:00:00')), ('check_date_local', '&lt;=', (context_today() - relativedelta(days=1)).strftime('%Y-%m-%d 23:59:59'))]"/>
                 <group expand="0" string="Agrupar Por">
                     <filter string="Núm. Empleado" name="group_registration" context="{'group_by': 'registration_number'}"/>
                     <filter string="Empleado" name="group_employee" context="{'group_by': 'employee_name'}"/>
