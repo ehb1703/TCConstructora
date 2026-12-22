@@ -260,12 +260,16 @@ class CatalogoPlantilla(models.AbstractModel):
                     continue
                 nuevos.append(r)
             # 2) claves: las que trae el archivo se respetan; las que faltan salen de un bloque consecutivo reservado de una vez
-            faltan = [r for r in nuevos if not r['clave_num']] + [r for r in listos if destino.get(r['fila']) and not destino[r['fila']].clave_insumo]
+            # (T0148, 22-dic-2026) un producto adoptado conserva la clave que trae el archivo; antes recibía una del consecutivo que chocaba
+            # con la clave que el mismo archivo le daba a otro insumo (llave única) y la importación completa se revertía
+            faltan = [r for r in nuevos if not r['clave_num']] + [r for r in listos if destino.get(r['fila']) and not destino[r['fila']].clave_insumo
+                                                                and not r['clave_num']]
             if faltan:
                 seq = env['ir.sequence'].search([('code', '=', 'catalogo.insumo.clave')], limit=1)
                 env.cr.execute('SELECT number_next FROM ir_sequence WHERE id = %s FOR UPDATE', (seq.id,))
                 siguiente = env.cr.fetchone()[0]   # la fila queda bloqueada: dos cargas o altas simultáneas no reciben las mismas claves
                 usados = [int(c) for c in Producto.search([('clave_insumo', '!=', False)]).mapped('clave_insumo') if c.isdigit()]
+                usados += [int(r['clave_num']) for r in listos if r['clave_num']]   # las claves del archivo tampoco se repiten
                 inicio = max(max(usados or [0]) + 1, siguiente)
                 for n, r in enumerate(faltan):
                     r['clave_num'] = '%05d' % (inicio + n)
@@ -324,9 +328,24 @@ class CatalogoPlantilla(models.AbstractModel):
                         eqs[k] = True
                         eq_vals.append({'fuente': r['obra'], 'codigo_externo': r['codigo_obra'], 'descripcion_externa': r['descripcion_obra'] or r['nombre'],
                                         'unidad_externa': r['unidad'], 'product_tmpl_id': destino[r['fila']].id})
+            # (T0148, 22-dic-2026) renglón con obra pero SIN código de obra: la equivalencia se registra por su descripción (la siguiente
+            # licitación de esa obra la reconoce) y queda "Pendiente de revisión" como aviso de que no traía código, para revisarla o completarla
+            por_desc = {(e.fuente_norm, e.product_tmpl_id.id, motor.normalizar(e.descripcion_externa))
+                        for e in env['catalogo.equivalencia'].with_context(active_test=False).search([('codigo_norm', '=', False)])}
+            sin_codigo = 0
+            for r in listos:
+                if r['obra'] and not r['codigo_obra'] and destino.get(r['fila']):
+                    desc = r['descripcion_obra'] or r['nombre']
+                    k = (motor.normalizar(r['obra']), destino[r['fila']].id, motor.normalizar(desc))
+                    if k not in por_desc:
+                        por_desc.add(k)
+                        sin_codigo += 1
+                        eq_vals.append({'fuente': r['obra'], 'codigo_externo': False, 'descripcion_externa': desc, 'unidad_externa': r['unidad'],
+                                        'product_tmpl_id': destino[r['fila']].id, 'estado': 'pendiente'})
             for k in range(0, len(eq_vals), 1000):
                 Eq.create(eq_vals[k:k + 1000])
             reporte['equivalencias'] = len(eq_vals)
+            reporte['equivalencias_sin_codigo'] = sin_codigo
             self._ajustar_secuencia()
         reporte['importado'] = True
         return reporte

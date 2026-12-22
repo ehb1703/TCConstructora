@@ -49,10 +49,11 @@ class CatalogoImportarWizard(models.TransientModel):
                 '<div class="alert alert-success">Importación terminada (%s renglones).</div><ul>'
                 '<li>Insumos nuevos con clave: <b>%s</b></li><li>Ya existían en el catálogo (se actualizó su clasificación): <b>%s</b></li>'
                 '<li>Productos anteriores adoptados (recibieron su clave): <b>%s</b></li><li>Equivalencias de obra registradas: <b>%s</b></li>'
+                '<li>De ellas, sin código de obra (registradas por descripción, quedan "Pendientes de revisión"): <b>%s</b></li>'
                 '<li>Combinaciones categoría-familia autorizadas: <b>%s</b></li>'
                 '<li>De los adoptados, encontrados por nombre idéntico y misma unidad: <b>%s</b></li>'
                 '<li>Copias de cargas anteriores archivadas: <b>%s</b></li></ul>%s')
-                % (rep['renglones'], rep['creados'], rep['ya_existian'], rep['adoptados'], rep['equivalencias'], rep['combinaciones'],
+                % (rep['renglones'], rep['creados'], rep['ya_existian'], rep['adoptados'], rep['equivalencias'], rep.get('equivalencias_sin_codigo', 0), rep['combinaciones'],
                    rep.get('adoptados_por_nombre', 0), rep.get('copias_archivadas', 0),
                    Markup('<div class="alert alert-warning">Copias con movimientos (no se archivaron; unifíquelas desde Insumos > '
                           'Duplicados por unificar):<ul>%s</ul></div>') % Markup('').join(Markup('<li>%s</li>') % c for c in rep['copias_con_uso'])
