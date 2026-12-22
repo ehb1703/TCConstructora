@@ -277,7 +277,7 @@ class PurchaseOrder(models.Model):
     def _compute_budget_warning(self):
         for order in self:
             order.budget_warning = False
-            if order.state not in ('draft', 'sent', 'to approve') or not order.id:
+            if order.state not in ('draft', 'sent', 'to approve') or not order.id or not order.project_id:
                 continue
 
             sin_presupuesto, excedidas = order._budget_check()
@@ -357,6 +357,10 @@ class PurchaseOrder(models.Model):
             raise UserError(_("BLOQUEO DE SEGURIDAD PRESUPUESTAL - ORDEN DE COMPRA %(o)s\n\nLa orden %(m)s.\n\nAccion Requerida: la solicitud "
                               "extraordinaria/aditiva debe tener su APU, la autorizacion de Direccion y la actualizacion del Presupuesto "
                               "Kontrol (REV) antes de confirmar.", o=self.name, m=motivo))
+        if not self.project_id:
+            # T0121 (regla vigente desde el 3-dic): una orden sin obra (oficina, administrativas) no la controla el presupuesto de obra.
+            # La reescritura del #80 la perdió y bloqueaba toda compra sin obra (hallazgo 21-dic-2026).
+            return False
         sin_presupuesto, excedidas = self._budget_check()
         if sin_presupuesto:
             self._guardar_lineas_preoperativo()
