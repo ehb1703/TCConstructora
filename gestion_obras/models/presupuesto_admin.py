@@ -18,7 +18,7 @@ SISTEMA = 'presupuesto_admin_sistema'
 # Valor del contexto con el que SOLO el propio módulo escribe estados y renglones calculados. Es un objeto de Python: no se puede enviar
 # por RPC (JSON), así que un usuario no puede saltarse el candado mandando el contexto (revisión 22-dic-2026).
 _TOKEN = object()
-CAMPOS_FLUJO = {'state', 'envio_id', 'aprobo_id', 'fecha_aprobacion', 'numero_revision'}
+CAMPOS_FLUJO = {'state', 'envio_id', 'aprobo_id', 'fecha_aprobacion', 'numero_revision', 'reabierto', 'reabrio_id', 'fecha_reapertura'}
 CAMPOS_MODIFICACION = {'state', 'numero_revision', 'autorizo_id', 'name'}
 
 
@@ -60,6 +60,11 @@ class PresupuestoAdmin(models.Model):
     fecha_aprobacion = fields.Datetime(string='Fecha de aprobación (congelamiento)', readonly=True, copy=False, tracking=True)
     modificacion_count = fields.Integer(compute='_compute_vigente')
     notas = fields.Text(string='Notas')
+    # Reapertura de un presupuesto aprobado (solo Administrador Financiero; Gaby, 22-dic): queda marcado para que sea identificable
+    reabierto = fields.Boolean(string='Reabierto', readonly=True, copy=False, tracking=True)
+    reabrio_id = fields.Many2one('res.users', string='Reabrió', readonly=True, copy=False)
+    fecha_reapertura = fields.Datetime(string='Fecha de reapertura', readonly=True, copy=False)
+    motivo_reapertura = fields.Text(string='Motivo de la reapertura', copy=False, tracking=True)
 
     _sql_constraints = [('empresa_ejercicio_uniq', 'unique(company_id, ejercicio)', 'Ya existe un Presupuesto Administrativo de esa empresa para ese ejercicio.')]
 
@@ -90,7 +95,8 @@ class PresupuestoAdmin(models.Model):
     def _firma_prorrateo(self):
         self.ensure_one()
         # los renglones con base 0 creados por una modificación no tienen prorrateo base
-        renglones = self.insumo_ids.filtered(lambda r: r.importe_anual or self.state == 'draft')
+        con_base = set(self.linea_ids.filtered(lambda l: not l.modificacion_id).insumo_line_id.ids)
+        renglones = self.insumo_ids.filtered(lambda r: r.importe_anual or self.state == 'draft' or r.id in con_base)
         return {(ins.id, '%02d' % mes, round(parte, 2)) for ins in renglones for mes, parte in enumerate(prorratear(ins.importe_anual), 1)}
 
     def _exigir_borrador(self):
@@ -102,7 +108,9 @@ class PresupuestoAdmin(models.Model):
         if not es_sistema(self.env):
             if CAMPOS_FLUJO & set(vals):
                 raise UserError(_('El estado del presupuesto solo cambia con sus botones (Enviar a revisión, Aprobar, Regresar a Borrador).'))
-            if set(vals) - {'notas', 'message_main_attachment_id'}:
+            if 'motivo_reapertura' in vals and any(r.state != 'approved' for r in self):
+                raise UserError(_('El motivo de reapertura se captura con el presupuesto aprobado, antes de reabrirlo.'))
+            if set(vals) - {'notas', 'message_main_attachment_id', 'motivo_reapertura'}:
                 self._exigir_borrador()
         return super().write(vals)
 
@@ -114,6 +122,8 @@ class PresupuestoAdmin(models.Model):
 
     def unlink(self):
         self._exigir_borrador()
+        if self.modificacion_ids.filtered(lambda m: m.state == 'approved'):
+            raise UserError(_('El presupuesto tiene modificaciones autorizadas: no se puede borrar.'))
         return super().unlink()
 
     # --- flujo --------------------------------------------------------------------------------------------------------------------
@@ -124,7 +134,7 @@ class PresupuestoAdmin(models.Model):
         for rec in self:
             if not rec.insumo_ids:
                 raise UserError(_('Capture o importe los importes anuales por insumo y departamento.'))
-            rec.linea_ids.with_context(**{SISTEMA: _TOKEN}).unlink()
+            rec.linea_ids.filtered(lambda l: not l.modificacion_id).with_context(**{SISTEMA: _TOKEN}).unlink()   # las modificaciones se conservan
             Linea.create([{'presupuesto_id': rec.id, 'insumo_line_id': ins.id, 'mes': '%02d' % mes, 'importe': parte}
                           for ins in rec.insumo_ids for mes, parte in enumerate(prorratear(ins.importe_anual), 1)])
             rec._message_log(body=_('Prorrateo mensual generado: %(n)s importes anuales × 12 meses.', n=len(rec.insumo_ids)))
@@ -155,6 +165,21 @@ class PresupuestoAdmin(models.Model):
             if rec.state != 'in_revision':
                 raise UserError(_('Solo un presupuesto En revisión regresa a Borrador; el aprobado cambia con modificaciones.'))
             rec.with_context(**{SISTEMA: _TOKEN}).write({'state': 'draft'})
+        return True
+
+    def action_reabrir(self):
+        """Regresa un presupuesto APROBADO a Borrador. Solo el Administrador Financiero (account.group_account_manager), con motivo; queda
+        marcado como reabierto (aviso en el formulario, columna en la lista y nota en el historial). Las modificaciones autorizadas se conservan."""
+        if not self.env.su and not self.env.user.has_group('account.group_account_manager'):
+            raise UserError(_('Solo un Administrador Financiero puede reabrir un presupuesto aprobado.'))
+        for rec in self:
+            if rec.state != 'approved':
+                raise UserError(_('Solo se reabre un presupuesto aprobado.'))
+            if not (rec.motivo_reapertura or '').strip():
+                raise UserError(_('Escriba el Motivo de la reapertura.'))
+            rec.with_context(**{SISTEMA: _TOKEN}).write({'state': 'draft', 'reabierto': True, 'reabrio_id': self.env.uid,
+                                                         'fecha_reapertura': fields.Datetime.now()})
+            rec._message_log(body=_('PRESUPUESTO REABIERTO por %(u)s. Motivo: %(m)s', u=self.env.user.name, m=rec.motivo_reapertura))
         return True
 
     def action_importar(self):
@@ -246,6 +271,21 @@ class PresupuestoAdminInsumo(models.Model):
         for rec in self:
             rec.importe_vigente = sumas.get(rec, 0.0) if rec.presupuesto_id.state == 'approved' else rec.importe_anual
 
+    def _con_modificaciones(self):
+        return self.filtered(lambda r: self.env['gestion.presupuesto.admin.linea'].sudo().search_count(
+            [('insumo_line_id', '=', r.id), ('modificacion_id', '!=', False)]))
+
+    def write(self, vals):
+        # un renglón con modificaciones autorizadas no cambia de insumo ni de departamento (su efecto se movería en silencio) — revisión 22-dic
+        if not es_sistema(self.env) and {'product_id', 'department_id'} & set(vals) and self._con_modificaciones():
+            raise UserError(_('El renglón tiene modificaciones autorizadas: no se puede cambiar su insumo ni su departamento.'))
+        return super().write(vals)
+
+    def unlink(self):
+        if not es_sistema(self.env) and self._con_modificaciones():
+            raise UserError(_('El renglón tiene modificaciones autorizadas: no se puede borrar (se perdería su efecto).'))
+        return super().unlink()
+
     @api.constrains('importe_anual', 'product_id', 'department_id')
     def _check_importe(self):
         for rec in self:
@@ -296,7 +336,7 @@ class PresupuestoAdminLinea(models.Model):
 
 class PresupuestoAdminModificacion(models.Model):
     """Aditiva, deductiva o traspaso sobre el presupuesto aprobado (como las modificaciones del Presupuesto Kontrol): Nivel 4 la captura y
-    envía, Nivel 1 la autoriza. Al autorizarse se reparte en partes iguales del mes de aplicación a diciembre y sube la revisión (REV)."""
+    envía, Nivel 1 la autoriza. Afecta la partida del mes indicado y sube la revisión (REV). Un traspaso es dentro del mismo departamento."""
     _name = 'gestion.presupuesto.admin.modificacion'
     _description = 'Modificación del Presupuesto Administrativo'
     _inherit = ['mail.thread']
@@ -309,9 +349,9 @@ class PresupuestoAdminModificacion(models.Model):
     currency_id = fields.Many2one(related='presupuesto_id.currency_id')
     tipo = fields.Selection([('aditiva', 'Aditiva'), ('deductiva', 'Deductiva'), ('traspaso', 'Traspaso')], string='Tipo', required=True,
         default='aditiva', tracking=True)
-    mes_aplicacion = fields.Selection(MESES, string='A partir de', required=True, tracking=True,
+    mes_aplicacion = fields.Selection(MESES, string='Mes', required=True, tracking=True,
         default=lambda self: '%02d' % fields.Date.today().month,
-        help='El efecto se reparte en partes iguales de este mes a diciembre.')
+        help='Mes de la partida que se modifica (como en el documento de TC: "Activos Fijos - Marzo 2027").')
     justificacion = fields.Text(string='Justificación', required=True)
     state = fields.Selection([('draft', 'Borrador'), ('pending', 'Por autorizar'), ('approved', 'Autorizada'), ('rejected', 'Rechazada')],
         string='Estado', default='draft', required=True, tracking=True, copy=False)
@@ -365,6 +405,9 @@ class PresupuestoAdminModificacion(models.Model):
                     raise UserError(_('Un traspaso lleva al menos un origen (de donde sale) y un destino (a donde entra).'))
                 if not float_is_zero(m.monto_neto, precision_digits=2):
                     raise UserError(_('En un traspaso lo que sale debe ser igual a lo que entra (diferencia: %s).') % f'{m.monto_neto:,.2f}')
+                if len(m.linea_ids.department_id) > 1:
+                    raise UserError(_('Un traspaso es entre insumos del mismo departamento (sin aumentar su techo): use una aditiva y una '
+                                      'deductiva para mover presupuesto entre departamentos.'))
             # el efecto NETO por renglón (insumo × departamento) no puede dejar negativo ningún mes: se suman todos los movimientos del mismo
             # renglón (dos reducciones juntas, o un traspaso con varios orígenes) antes de comparar (revisión 22-dic-2026)
             meses = int(m.mes_aplicacion)
@@ -378,8 +421,8 @@ class PresupuestoAdminModificacion(models.Model):
                 if not renglon:
                     raise UserError(_('%(p)s no tiene presupuesto en %(d)s: no se puede reducir.', p=producto.display_name, d=depto.name))
                 vigentes = {mes: sum(m.presupuesto_id.linea_ids.filtered(lambda x: x.insumo_line_id == renglon and x.mes == mes).mapped('importe'))
-                            for mes in ['%02d' % i for i in range(meses, 13)]}
-                for mes, parte in zip(sorted(vigentes), prorratear(neto, 13 - meses)):
+                            for mes in [m.mes_aplicacion]}
+                for mes, parte in [(m.mes_aplicacion, neto)]:
                     if float_compare(vigentes[mes] + parte, 0, precision_digits=2) < 0:
                         raise UserError(_('La reducción de %(p)s en %(d)s deja el mes %(m)s en negativo (disponible %(v)s).',
                                           p=producto.display_name, d=depto.name, m=dict(MESES)[mes], v=f'{vigentes[mes]:,.2f}'))
@@ -411,14 +454,13 @@ class PresupuestoAdminModificacion(models.Model):
                 if not renglon:   # aditiva o destino de traspaso de un insumo/departamento nuevo: se agrega con base 0
                     renglon = Insumo.create({'presupuesto_id': pres.id, 'product_id': l.product_id.id, 'department_id': l.department_id.id,
                                              'importe_anual': 0})
-                desde = int(m.mes_aplicacion)
-                for mes, parte in zip(range(desde, 13), prorratear(l.monto_efecto, 13 - desde)):
-                    vals.append({'presupuesto_id': pres.id, 'insumo_line_id': renglon.id, 'mes': '%02d' % mes, 'importe': parte, 'modificacion_id': m.id})
+                vals.append({'presupuesto_id': pres.id, 'insumo_line_id': renglon.id, 'mes': m.mes_aplicacion, 'importe': l.monto_efecto,
+                             'modificacion_id': m.id})
             self.env['gestion.presupuesto.admin.linea'].with_context(**sistema).create(vals)
             rev = pres.numero_revision + 1
             pres.with_context(**sistema).write({'numero_revision': rev})
             m.with_context(**sistema).write({'state': 'approved', 'numero_revision': rev, 'autorizo_id': self.env.uid})
-            pres._message_log(body=_('Modificación %(f)s (%(t)s) autorizada: efecto neto %(n)s a partir de %(m)s. Revisión REV %(r)s.',
+            pres._message_log(body=_('Modificación %(f)s (%(t)s) autorizada: efecto neto %(n)s en %(m)s. Revisión REV %(r)s.',
                                      f=m.name, t=dict(m._fields['tipo'].selection)[m.tipo], n=f'{m.monto_neto:,.2f}',
                                      m=dict(MESES)[m.mes_aplicacion], r=rev))
         return True

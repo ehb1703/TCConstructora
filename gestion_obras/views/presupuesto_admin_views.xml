@@ -15,6 +15,7 @@
                 <field name="numero_revision" string="REV" optional="show"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="aprobo_id" optional="show"/>
+                <field name="reabierto" widget="boolean_toggle" readonly="1" optional="show"/>
                 <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'in_revision'"/>
             </list>
         </field>
@@ -39,6 +40,8 @@
                             groups="gestion_obras.group_tc_director_general"/>
                     <button name="action_nueva_modificacion" string="Nueva modificación" type="object" class="btn-secondary" invisible="state != 'approved'"
                             groups="gestion_obras.group_tc_budget_control"/>
+                    <button name="action_reabrir" string="Reabrir" type="object" invisible="state != 'approved'" groups="account.group_account_manager"
+                            confirm="El presupuesto aprobado regresará a Borrador y quedará marcado como REABIERTO. ¿Continuar?"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -51,6 +54,11 @@
                         </button>
                     </div>
                     <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <div class="alert alert-danger" role="alert" invisible="not reabierto">
+                        <b>PRESUPUESTO REABIERTO</b> el <field name="fecha_reapertura" readonly="1" class="d-inline"/> por
+                        <field name="reabrio_id" readonly="1" class="d-inline" options="{'no_open': True}"/>.
+                        Motivo: <field name="motivo_reapertura" readonly="1" class="d-inline"/>
+                    </div>
                     <div class="alert alert-warning" role="alert" invisible="state != 'draft' or not insumo_ids or prorrateo_vigente">
                         Los importes cambiaron: presione <b>Prorratear</b> para actualizar el detalle mensual antes de enviar.
                     </div>
@@ -103,6 +111,10 @@
                         </page>
                         <page string="Notas" name="notas">
                             <field name="notas"/>
+                            <group groups="account.group_account_manager" invisible="state != 'approved'">
+                                <field name="motivo_reapertura" placeholder="Solo si se va a reabrir el presupuesto aprobado: por qué"/>
+                            </group>
+                            <field name="reabierto" invisible="1"/>
                         </page>
                     </notebook>
                 </sheet>
@@ -230,8 +242,8 @@
                         </group>
                     </group>
                     <field name="justificacion" readonly="state != 'draft'" placeholder="Por qué se modifica el presupuesto…"/>
-                    <div class="text-muted mt-2">El efecto se reparte en partes iguales del mes indicado a diciembre. En un traspaso, lo que
-                        sale (origen) debe ser igual a lo que entra (destino). Una reducción no puede dejar ningún mes en negativo.</div>
+                    <div class="text-muted mt-2">La modificación afecta la partida del mes indicado. Un traspaso es entre insumos del mismo
+                        departamento y lo que sale (origen) debe ser igual a lo que entra (destino). Una reducción no puede dejar el mes en negativo.</div>
                     <field name="linea_ids" readonly="state != 'draft'">
                         <list editable="bottom">
                             <field name="tipo" column_invisible="1"/>
