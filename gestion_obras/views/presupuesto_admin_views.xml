@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- T0139: Presupuesto Administrativo anual (Gestión Presupuestal > Presupuestos) -->
+
+    <record id="view_presupuesto_admin_list" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.list</field>
+        <field name="model">gestion.presupuesto.admin</field>
+        <field name="arch" type="xml">
+            <list string="Presupuestos Administrativos">
+                <field name="ejercicio"/>
+                <field name="company_id"/>
+                <field name="monto_anual" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="aprobo_id" optional="show"/>
+                <field name="fecha_aprobacion" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'in_revision'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_presupuesto_admin_form" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.form</field>
+        <field name="model">gestion.presupuesto.admin</field>
+        <field name="arch" type="xml">
+            <form string="Presupuesto Administrativo">
+                <header>
+                    <button name="action_importar" string="Importar importes anuales" type="object" class="btn-secondary" invisible="state != 'draft'"
+                            groups="gestion_obras.group_tc_budget_control"/>
+                    <button name="action_prorratear" string="Prorratear" type="object" class="btn-primary" invisible="state != 'draft' or prorrateo_vigente"
+                            groups="gestion_obras.group_tc_budget_control"/>
+                    <button name="action_enviar" string="Enviar a revisión" type="object" class="btn-primary" invisible="state != 'draft' or not prorrateo_vigente"
+                            groups="gestion_obras.group_tc_budget_control"/>
+                    <button name="action_aprobar" string="Aprobar y congelar" type="object" class="btn-primary" invisible="state != 'in_revision'"
+                            groups="gestion_obras.group_tc_director_general"
+                            confirm="Al aprobarlo, el presupuesto queda congelado y ya no se puede modificar. ¿Continuar?"/>
+                    <button name="action_regresar_borrador" string="Regresar a Borrador" type="object" invisible="state != 'in_revision'"
+                            groups="gestion_obras.group_tc_director_general"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_ver_detalle" type="object" class="oe_stat_button" icon="fa-table" invisible="not linea_ids">
+                            <div class="o_stat_info"><span class="o_stat_text">Detalle mensual</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'draft' or not insumo_ids or prorrateo_vigente">
+                        Los importes o el reparto cambiaron: presione <b>Prorratear</b> para actualizar el detalle mensual antes de enviar.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="ejercicio" readonly="state != 'draft'" placeholder="2027"/>
+                            <field name="company_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="monto_anual"/>
+                            <field name="porcentaje_total" decoration-danger="porcentaje_total != 100"/>
+                            <field name="monto_prorrateado" invisible="not linea_ids"/>
+                            <field name="prorrateo_vigente" invisible="1"/>
+                            <field name="aprobo_id" invisible="not aprobo_id"/>
+                            <field name="fecha_aprobacion" invisible="not fecha_aprobacion"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Insumos (importe anual)" name="insumos">
+                            <field name="insumo_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="categoria_insumo_id" readonly="1"/>
+                                    <field name="codigo" readonly="1"/>
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="tipo_insumo_id" readonly="1" optional="show"/>
+                                    <field name="base_presupuesto"/>
+                                    <field name="importe_anual" sum="Total anual"/>
+                                    <field name="importe_mensual" optional="show"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Reparto por departamento" name="reparto">
+                            <p class="text-muted">Un solo porcentaje por departamento para todo el presupuesto; debe sumar 100 %.
+                                La diferencia de centavos del reparto se asigna al departamento con mayor porcentaje.</p>
+                            <field name="reparto_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="department_id" options="{'no_create': True}"/>
+                                    <field name="porcentaje" sum="Total %"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Detalle mensual" name="detalle" invisible="not linea_ids">
+                            <p class="text-muted">Prorrateo igual cada mes (importe anual / 12 a centavos); el ajuste del redondeo se aplica en diciembre.</p>
+                            <field name="linea_ids" readonly="1">
+                                <list>
+                                    <field name="mes"/>
+                                    <field name="department_id"/>
+                                    <field name="categoria_insumo_id"/>
+                                    <field name="product_id"/>
+                                    <field name="importe" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notas" name="notas">
+                            <field name="notas"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_presupuesto_admin_linea_list" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.linea.list</field>
+        <field name="model">gestion.presupuesto.admin.linea</field>
+        <field name="arch" type="xml">
+            <list string="Detalle del Presupuesto Administrativo" create="0" edit="0" delete="0">
+                <field name="ejercicio"/>
+                <field name="company_id" optional="hide"/>
+                <field name="mes"/>
+                <field name="department_id"/>
+                <field name="categoria_insumo_id"/>
+                <field name="product_id"/>
+                <field name="tipo_insumo_id" optional="hide"/>
+                <field name="importe" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="estado" widget="badge" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_presupuesto_admin_linea_pivot" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.linea.pivot</field>
+        <field name="model">gestion.presupuesto.admin.linea</field>
+        <field name="arch" type="xml">
+            <pivot string="Presupuesto Administrativo" sample="1">
+                <field name="department_id" type="row"/>
+                <field name="categoria_insumo_id" type="row"/>
+                <field name="mes" type="col"/>
+                <field name="importe" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_presupuesto_admin_linea_graph" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.linea.graph</field>
+        <field name="model">gestion.presupuesto.admin.linea</field>
+        <field name="arch" type="xml">
+            <graph string="Presupuesto Administrativo" type="bar" stacked="1" sample="1">
+                <field name="mes"/>
+                <field name="department_id"/>
+                <field name="importe" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_presupuesto_admin_linea_search" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.linea.search</field>
+        <field name="model">gestion.presupuesto.admin.linea</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="categoria_insumo_id"/>
+                <field name="department_id"/>
+                <field name="presupuesto_id"/>
+                <filter name="aprobados" string="Aprobados (congelados)" domain="[('estado', '=', 'approved')]"/>
+                <separator/>
+                <filter name="por_mes" string="Mes" context="{'group_by': 'mes'}"/>
+                <filter name="por_departamento" string="Departamento" context="{'group_by': 'department_id'}"/>
+                <filter name="por_grupo" string="Grupo" context="{'group_by': 'categoria_insumo_id'}"/>
+                <filter name="por_insumo" string="Insumo" context="{'group_by': 'product_id'}"/>
+                <filter name="por_ejercicio" string="Ejercicio" context="{'group_by': 'ejercicio'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_presupuesto_admin_importar_form" model="ir.ui.view">
+        <field name="name">gestion.presupuesto.admin.importar.form</field>
+        <field name="model">gestion.presupuesto.admin.importar</field>
+        <field name="arch" type="xml">
+            <form string="Importar importes anuales">
+                <p>Descargue la plantilla (trae los insumos administrativos del catálogo), capture el <b>IMPORTE ANUAL</b> de los que entran al
+                   presupuesto y, si aplica, H/P (H = histórico, P = base cero). Los renglones sin importe no se cargan. Si hay un solo error no se
+                   importa nada.</p>
+                <group>
+                    <field name="presupuesto_id"/>
+                    <field name="archivo_nombre" invisible="1"/>
+                    <field name="archivo" filename="archivo_nombre"/>
+                </group>
+                <field name="resultado" nolabel="1"/>
+                <footer>
+                    <button name="action_descargar_plantilla" string="Descargar plantilla" type="object" class="btn-secondary"/>
+                    <button name="action_importar" string="Importar" type="object" class="btn-primary"/>
+                    <button string="Cerrar" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_presupuesto_admin" model="ir.actions.act_window">
+        <field name="name">Presupuesto Administrativo</field>
+        <field name="res_model">gestion.presupuesto.admin</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Presupuesto Administrativo anual</p>
+            <p>Se carga a inicio de año con importes anuales por insumo administrativo, se reparte por departamento y se prorratea por mes.
+               Al aprobarlo Dirección General queda congelado.</p>
+        </field>
+    </record>
+
+    <record id="action_presupuesto_admin_linea" model="ir.actions.act_window">
+        <field name="name">Análisis del Presupuesto Administrativo</field>
+        <field name="res_model">gestion.presupuesto.admin.linea</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_aprobados': 1}</field>
+    </record>
+
+    <menuitem id="menu_presupuesto_admin" name="Presupuesto Administrativo" parent="menu_presupuestos_gestion_obra"
+              action="action_presupuesto_admin" sequence="30"/>
+    <menuitem id="menu_presupuesto_admin_linea" name="Análisis Presupuesto Administrativo" parent="menu_presupuestos_gestion_obra"
+              action="action_presupuesto_admin_linea" sequence="31"/>
+</odoo>

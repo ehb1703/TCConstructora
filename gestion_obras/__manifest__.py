@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión Presupuestal',
-    'version': '18.0.1.5.0',
+    'version': '18.0.1.6.0',
     'summary': 'Contratos y subcontratos de obra con candado de expediente digital',
     'sequence': 165,
     'description': """
@@ -30,6 +30,7 @@ Submódulos de esta versión:
         'data/mail_template_gestion.xml',
         'views/gestion_obra_contrato_views.xml',
         'views/gestion_obra_presupuesto_views.xml',
+        'views/presupuesto_admin_views.xml',   # T0139 (después del menú Presupuestos)
         'views/crm_presupuesto_views.xml',
         'views/sales_presupuesto_views.xml',
         'views/gestion_obra_modificacion_views.xml',

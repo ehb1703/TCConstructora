@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- T0139: grupos (GO00…) e insumos (GO01…) del Presupuesto Administrativo dentro del catálogo de insumos -->
+
+    <record id="view_categoria_insumo_list_administrativo" model="ir.ui.view">
+        <field name="name">product.categoria.insumo.list.administrativo</field>
+        <field name="model">product.categoria.insumo</field>
+        <field name="inherit_id" ref="sales_extra.view_categoria_insumo_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='descripcion']" position="after">
+                <field name="presupuesto_administrativo" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_categoria_insumo_form_administrativo" model="ir.ui.view">
+        <field name="name">product.categoria.insumo.form.administrativo</field>
+        <field name="model">product.categoria.insumo</field>
+        <field name="inherit_id" ref="sales_extra.view_categoria_insumo_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='descripcion']" position="after">
+                <field name="presupuesto_administrativo"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_product_template_form_administrativo" model="ir.ui.view">
+        <field name="name">product.template.form.administrativo</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="project_extra.view_product_template_tipo_insumo_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tipo_insumo_id']" position="before">
+                <field name="presupuesto_administrativo" invisible="not purchase_ok"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_product_template_administrativo_list" model="ir.ui.view">
+        <field name="name">product.template.administrativo.list</field>
+        <field name="model">product.template</field>
+        <field name="priority">91</field>
+        <field name="arch" type="xml">
+            <list string="Insumos administrativos">
+                <field name="default_code" string="Código"/>
+                <field name="name" string="Insumo"/>
+                <field name="categoria_insumo_id" string="Grupo"/>
+                <field name="tipo_insumo_id" string="Tipo de gasto"/>
+                <field name="uom_id" optional="show"/>
+                <field name="property_account_expense_id" optional="show"/>
+                <field name="presupuesto_administrativo" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_product_template_administrativo_search" model="ir.ui.view">
+        <field name="name">product.template.administrativo.search</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="presupuesto_administrativo" string="Presupuesto Administrativo" domain="[('presupuesto_administrativo', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_insumos_administrativos" model="ir.actions.act_window">
+        <field name="name">Insumos administrativos</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_product_template_administrativo_list"/>
+        <field name="domain">[('presupuesto_administrativo', '=', True)]</field>
+        <field name="context">{'default_presupuesto_administrativo': True, 'default_purchase_ok': True, 'default_sale_ok': False, 'default_type': 'service'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Insumos del Presupuesto Administrativo</p>
+            <p>Gastos de oficina, transportación, personal, asesorías… (ej. GO01 dentro del grupo GO00). Su tipo de gasto es 005 INDIRECTOS o
+               006 ADMINISTRATIVOS y no llevan Clave TC. Los da de alta el Administrador del Catálogo.</p>
+        </field>
+    </record>
+
+    <record id="action_grupos_administrativos" model="ir.actions.act_window">
+        <field name="name">Grupos administrativos</field>
+        <field name="res_model">product.categoria.insumo</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('presupuesto_administrativo', '=', True)]</field>
+        <field name="context">{'default_presupuesto_administrativo': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Grupos del Presupuesto Administrativo</p>
+            <p>Clave de letras terminada en 00 (ej. GO00 Gastos de oficina, GT00 Gastos de transportación, C00 Comunicaciones).</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_presupuesto_administrativo_catalogo" name="Presupuesto Administrativo" parent="menu_catalogo_tc_root" sequence="30">
+        <menuitem id="menu_grupos_administrativos" name="Grupos" action="action_grupos_administrativos" sequence="1"/>
+        <menuitem id="menu_insumos_administrativos" name="Insumos" action="action_insumos_administrativos" sequence="2"/>
+    </menuitem>
+    <menuitem id="menu_insumos_administrativos_compras" name="Insumos administrativos" parent="purchase.menu_purchase_products"
+              action="action_insumos_administrativos" sequence="21" groups="purchase.group_purchase_user,purchase.group_purchase_manager"/>
+</odoo>

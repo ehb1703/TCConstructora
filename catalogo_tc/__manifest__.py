@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Catálogo Único de Insumos TC',
-    'version': '18.0.1.2.0',
+    'version': '18.0.1.3.0',
     'summary': 'Catálogo único de insumos con memoria de equivalencias y conciliación de licitaciones',
     'sequence': 166,
     'description': """
@@ -21,6 +21,7 @@ Catálogo Único de Insumos TC
         'data/ir_sequence.xml',
         'wizard/importar_wizard_views.xml',
         'views/catalogo_views.xml',
+        'views/administrativo_views.xml',   # T0139
         'views/crm_views.xml',
         'wizard/alta_wizard_views.xml',
         'wizard/unificar_wizard_views.xml',

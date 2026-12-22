@@ -52,7 +52,7 @@ class CatalogoPlantilla(models.AbstractModel):
             return len(filas) + 1
 
         tipos = env['product.tipo.insumo'].search([], order='codigo')
-        cats = env['product.categoria.insumo'].search([], order='codigo')
+        cats = env['product.categoria.insumo'].search([('presupuesto_administrativo', '=', False)], order='codigo')   # T0139: sin grupos administrativos
         fams = env['product.familia.insumo'].search([], order='codigo')
         n_t = lista('TIPOS', [('%s - %s' % (t.codigo, t.nombre),) for t in tipos], ['TIPO'])
         n_c = lista('CATEGORIAS', [('%s - %s' % (c.codigo, c.name),) for c in cats], ['CATEGORIA'])
