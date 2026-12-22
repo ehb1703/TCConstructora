@@ -5,22 +5,19 @@
 # Copyright 2018 Hibou Corp.
 # Copyright 2023 Quartile Limited
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
-
 from datetime import datetime
-
 from odoo import Command
 from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase
 
 
 class CommonStockPicking(TransactionCase):
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.product = cls.env["product.product"].create(
-            {
-                "name": "Test Product",
-                "type": "consu",
+        cls.product = cls.env["product.product"].create({'name': 'Test Product',
+                'type': 'consu',
                 "is_storable": True,
                 "standard_price": 1.0,
             }
@@ -154,10 +151,7 @@ class CommonStockPicking(TransactionCase):
                 )
 
     def _check_no_analytic_account(self, picking):
-        criteria2 = [
-            ("move_id.ref", "=", picking.name),
-            ("analytic_distribution", "!=", False),
-        ]
+        criteria2 = [('move_id.ref', '=', picking.name), ('analytic_distribution', '!=', False),]
         line_count = self.env["account.move.line"].search_count(criteria2)
         self.assertEqual(line_count, 0)
 

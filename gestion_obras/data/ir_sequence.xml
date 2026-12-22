@@ -33,5 +33,13 @@
             <field name="padding">5</field>
             <field name="company_id" eval="False"></field>
         </record>
+
+        <record id="seq_account_contrarecibo" model="ir.sequence">
+            <field name="name">Contrarrecibo de Proveedor</field>
+            <field name="code">account.contrarecibo</field>
+            <field name="prefix">CR/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
     </data>
 </odoo>

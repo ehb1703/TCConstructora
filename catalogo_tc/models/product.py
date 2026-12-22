@@ -125,7 +125,7 @@ class ProductTemplateCatalogo(models.Model):
         return {'type': 'ir.actions.act_window', 'name': _('Duplicados por unificar'), 'res_model': 'product.template', 'view_mode': 'list,form',
                 'views': [(self.env.ref('catalogo_tc.view_product_template_catalogo_list').id, 'list'), (False, 'form')],
                 'domain': [('id', 'in', ids)], 'context': {'group_by': ['catalogo_llave_duplicado']},
-                'help': _('<p>No hay insumos duplicados.</p><p>Seleccione los productos que son el mismo insumo y use Acción &gt; Unificar duplicados.</p>')}
+                'help': _('<p>No hay insumos duplicados.</p><p>Seleccione los productos que son el mismo insumo y use Acción > Unificar duplicados.</p>')}
 
     def action_ver_equivalencias(self):
         self.ensure_one()

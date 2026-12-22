@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vista de Lista -->
+    <record id="view_account_contrarecibo_list" model="ir.ui.view">
+        <field name="name">account.contrarecibo.list</field>
+        <field name="model">account.contrarecibo</field>
+        <field name="arch" type="xml">
+            <list string="Contrarrecibos" decoration-info="state == 'programado'" decoration-warning="state == 'autorizado_pago'" decoration-success="state == 'pagado'" decoration-muted="state == 'cancelado'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="purchase_id"/>
+                <field name="cfdi_uuid" optional="show"/>
+                <field name="fecha_programada_pago"/>
+                <field name="monto_programado" sum="Total Programado"/>
+                <field name="saldo_oc_restante" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-info="state in ('validado', 'programado')" decoration-warning="state == 'autorizado_pago'" decoration-success="state == 'pagado'" decoration-danger="state == 'cancelado'"/>
+            </list>
+            </field>
+    </record>
+
+    <!-- Vista de Formulario -->
+    <record id="view_account_contrarecibo_form" model="ir.ui.view">
+        <field name="name">account.contrarecibo.form</field>
+        <field name="model">account.contrarecibo</field>
+        <field name="arch" type="xml">
+            <form string="Contrarrecibo de Proveedor">
+                <header>
+                    <button name="action_validar" string="Validar Documentación" type="object" class="oe_highlight" invisible="state != 'borrador'"/>
+                    <button name="action_programar" string="Programar a Pago" type="object" class="oe_highlight" invisible="state != 'validado'"/>
+                    <button name="action_autorizar_pago" string="Autorizar Pago (Generar Pasivo)" type="object" class="oe_highlight" groups="account.group_account_user" invisible="state != 'programado'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="borrador,validado,programado,autorizado_pago,pagado"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Datos Generales y Compra">
+                            <field name="partner_id" readonly="state != 'borrador'"/>
+                            <field name="purchase_id" readonly="state != 'borrador'"/>
+                            <field name="picking_ids" widget="many2many_tags" readonly="state != 'borrador'"/>
+                            <field name="evidencia_servicio" filename="evidencia_servicio_filename" readonly="state != 'borrador'"/>
+                            <field name="evidencia_servicio_filename" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'borrador'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Programación y Control de Saldos">
+                            <field name="oc_total"/>
+                            <field name="monto_programado" readonly="state != 'borrador'"/>
+                            <field name="saldo_oc_restante"/>
+                            <field name="fecha_programada_pago" readonly="state in ('autorizado_pago', 'pagado', 'cancelado')"/>
+                            <field name="invoice_id" invisible="not invoice_id"/>
+                            <field name="payment_state" widget="badge" invisible="not invoice_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Comprobante Fiscal (CFDI)" name="cfdi">
+                            <group>
+                                <group string="Archivos del Proveedor">
+                                    <field name="pdf_file" filename="pdf_filename" readonly="state != 'borrador'"/>
+                                    <field name="pdf_filename" invisible="1"/>
+                                    <field name="xml_file" filename="xml_filename" readonly="state != 'borrador'"/>
+                                    <field name="xml_filename" invisible="1"/>
+                                </group>
+                                <group string="Datos Extraídos del XML">
+                                    <field name="cfdi_uuid"/>
+                                    <field name="cfdi_rfc_emisor"/>
+                                    <field name="cfdi_total"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vista de Búsqueda -->
+    <record id="view_account_contrarecibo_search" model="ir.ui.view">
+        <field name="name">account.contrarecibo.search</field>
+        <field name="model">account.contrarecibo</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Contra recibos">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="purchase_id"/>
+                <field name="cfdi_uuid"/>
+                <filter string="Programados (Sin Pasivo)" name="programados" domain="[('state', '=', 'programado')]"/>
+                <filter string="Autorizados a Pago" name="autorizados" domain="[('state', '=', 'autorizado_pago')]"/>
+                <group expand="0" string="Agrupar por">
+                    <filter string="Proveedor" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Fecha Programada" name="group_fecha" context="{'group_by': 'fecha_programada_pago'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Acción de Ventana -->
+    <record id="action_account_contrarecibo" model="ir.actions.act_window">
+        <field name="name">Contrarrecibos</field>
+        <field name="res_model">account.contrarecibo</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_account_contrarecibo_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Registra el primer contra recibo de proveedor</p>
+            <p>Consolida la Orden de Compra, Recepción de Almacén, PDF y XML en estado programado sin afectar el pasivo definitivo hasta su autorización de pago.</p>
+        </field>
+    </record>
+
+    <!-- Menú bajo Contabilidad > Proveedores -->
+    <menuitem id="menu_account_contrarecibo" name="Contrarecibos" parent="account.menu_finance_payables" action="action_account_contrarecibo" sequence="15"/>
+</odoo>

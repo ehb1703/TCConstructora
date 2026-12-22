@@ -11,6 +11,11 @@ class AccountAnalyticAccount(models.Model):
         help='Presupuesto Control de la obra en estado Base Aprobada (Congelada) ligado a esta cuenta analitica.')
     saldo_disponible_compras = fields.Monetary(string="Saldo Disponibilidad Compras", currency_field='currency_id', compute='_compute_saldo_disponible_compras',
         help="Saldo autorizado en Presupuesto Kontrol disponible para comprometer en compras.")
+    """control_type = fields.Selection([('cash', 'Flujo de Efectivo / Kontrol'), ('fiscal', 'Fiscal / SAT')], string='Tipo de Control Predeterminado', 
+        default='cash') """
+    # saldo_disponible_fiscal (Contrarecibos, 21-dic) quedó a medias: su cómputo _compute_budget_balances no existe y cualquier lectura
+    # completa de la cuenta analítica fallaba. Se deja comentado junto con control_type hasta que se retome.
+    # saldo_disponible_fiscal = fields.Monetary(string='Saldo Disponible Fiscal', compute='_compute_budget_balances', store=False)
 
     def _compute_saldo_disponible_compras(self):
         for account in self:

@@ -81,7 +81,7 @@
                         <div class="col-12 col-md-4">
                             <div class="border rounded p-3 h-100">
                                 <div class="text-muted small text-uppercase">Saldo Disponible Compras</div>
-                                <field name="saldo_disponible_compras" class="fs-4 fw-bold" decoration-danger="saldo_disponible_compras &lt; 0" decoration-success="saldo_disponible_compras &gt;= 0"/>
+                                <field name="saldo_disponible_compras" class="fs-4 fw-bold" decoration-danger="saldo_disponible_compras &lt; 0" decoration-success="saldo_disponible_compras >= 0"/>
                                 <div class="small text-muted">Comprometido: <field name="monto_comprometido_oc" class="d-inline"/></div>
                             </div>
                         </div>
