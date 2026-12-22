@@ -26,7 +26,8 @@ class projectBlocks(models.Model):
             project.update({count_field: tasks_count_by_project.get(project, 0)})
 
     block_id = fields.Many2one('project.bloque', string='Bloque', readonly=True, copy=False)
-    label_proj = fields.Char(string='Use Project as', default=lambda s: s.env._('Contrato'), translate=True, help='Name used to refer to the project of your block')
+    label_proj = fields.Char(string='Use Project as', default=lambda s: s.env._('Contrato'), translate=True, 
+        help='Name used to refer to the project of your block')
     project_ids = fields.One2many(comodel_name='project.project', inverse_name='block_id', string='Proyecto')
     project_count = fields.Integer(compute='_compute_project_count', string='Contratos')
     active = fields.Boolean(default=True)
@@ -41,16 +42,27 @@ class projectBlocks(models.Model):
                 bloque.expediente_carpeta_id.sudo().with_context(expediente_estructura=True).name = bloque.display_name
         return res
 
+    @api.model
+    def _bloque_de_catalogo(self, bloque):
+        """T0145: bloque de proyecto (project.blocks) de un bloque del catálogo (project.bloque). Hay duplicados de las migraciones 1.5/1.6:
+        se usa siempre el de menor id; si no existe, se crea."""
+        if not bloque:
+            return self.browse()
+        return self.search([('block_id', '=', bloque.id)], order='id', limit=1) or self.create({'block_id': bloque.id})
+
     def action_view_tasks(self):
-        action = self.env['ir.actions.act_window'].with_context(active_id=self.id)._for_xml_id('open_view_project_filter')
-        #action['display_name'] = self.block_id.name
-        context = action['context'].replace('active_id', str(self.id))
-        context = ast.literal_eval(context)
-        context.update({
-            'create': self.active,
-            'active_test': self.active
-            })
-        action['context'] = context
+        # Abre los contratos asociados al bloque actual.
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('project_extra.open_view_project_filter')
+        action.update({
+            'name': self.block_id.display_name or _('Contratos'),
+            'domain': [('block_id', '=', self.id)],
+            'context': {
+                'default_block_id': self.id,
+                'active_id': self.id,
+                'active_model': 'project.blocks',
+                'create': bool(self.active),
+                'active_test': bool(self.active),},})
         return action
 
 
@@ -184,6 +196,12 @@ class projectObra(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        # T0145: cada oportunidad crea SU proyecto (ya no se agrupan por bloque, T0101) y queda dentro de su Bloque (project.blocks)
+        for vals in vals_list:
+            if vals.get('lead_id') and not vals.get('block_id'):
+                bloque = self.env['crm.lead'].sudo().browse(vals['lead_id']).bloque_id   # solo lectura de la oportunidad
+                if bloque:
+                    vals['block_id'] = self.env['project.blocks']._bloque_de_catalogo(bloque).id
         proyectos = super().create(vals_list)
         # los proyectos nuevos quedan dentro del expediente digital (su carpeta la crea Documentos en 'Projects')
         for proyecto in proyectos.filtered('account_id'):

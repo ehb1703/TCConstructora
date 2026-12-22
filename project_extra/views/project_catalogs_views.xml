@@ -389,6 +389,8 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='is_favorite']" position="before">
                 <field name="clave_insumo_tc" optional="show"/>
+                <!-- T0148: la Familia del insumo en la lista de Compras > Productos > Insumos -->
+                <field name="familia_insumo_id" optional="show"/>
             </xpath>
         </field>
     </record>

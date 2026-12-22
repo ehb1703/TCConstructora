@@ -13,6 +13,13 @@ class requisitionMaterials(models.Model):
     _name = 'requisition.request.concept'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Solicitud de conceptos extraordinarios'
+    _rec_names_search = ['codigo', 'description']
+
+    @api.depends('codigo', 'description')
+    def _compute_display_name(self):
+        # nombre legible (antes: 'requisition.request.concept,29' en el título y en el asistente del catálogo)
+        for rec in self:
+            rec.display_name = ' - '.join(x for x in (rec.codigo, rec.description) if x) or _('Concepto extraordinario')
 
     @api.depends('tipo')
     def _compute_domain_project(self):
@@ -41,6 +48,11 @@ class requisitionMaterials(models.Model):
     price = fields.Float(string='Precio')
     state = fields.Selection(selection=[('draft','Borrador'), ('revision','Revision'), ('costos','Costos'), ('aprobado','Aprobado')],
         string='Estatus', default='draft', tracking=True)
+    # T0137 (ajuste 18-dic-2026): el insumo aprobado queda en el Catálogo de Insumos con su clasificación y Clave TC (como en CRM)
+    clave_insumo_tc = fields.Char(related='product_id.clave_insumo_tc', string='Clave Insumo TC')
+    tipo_insumo_id = fields.Many2one(related='product_id.tipo_insumo_id', string='Tipo de insumo')
+    categoria_insumo_id = fields.Many2one(related='product_id.categoria_insumo_id', string='Categoría de insumo')
+    familia_insumo_id = fields.Many2one(related='product_id.familia_insumo_id', string='Familia')
 
     @api.model
     def _search(self, domain, offset=0, limit=None, order=None):
@@ -114,6 +126,15 @@ class requisitionMaterials(models.Model):
 
 
     def action_confirm(self):
+        # T0137: un INSUMO se aprueba con el asistente de alta del Catálogo (mismas reglas que CRM); el Destajo sigue igual
+        if self.tipo == 'insumo':
+            self.ensure_one()
+            if self.state != 'costos':
+                raise UserError(_('El concepto se aprueba en la etapa Costos.'))
+            if not (self.description and self.uom_id):
+                raise UserError(_('Capture la descripción y la unidad de medida del insumo antes de aprobarlo.'))
+            return {'type': 'ir.actions.act_window', 'name': _('Alta del insumo en el Catálogo'), 'res_model': 'catalogo.alta.wizard',
+                    'view_mode': 'form', 'target': 'new', 'context': {'default_concepto_id': self.id}}
         concepto = self.env['product.template'].search([('name','=',self.description)])
         if not concepto:
             cat = self.env['product.category'].search([('name','=','All')])
@@ -135,3 +156,25 @@ class requisitionMaterials(models.Model):
 
         self.product_id = concepto.id
         self.state = 'aprobado'
+
+    def _aprobar_con_insumo(self, producto):
+        """T0137: liga el concepto al insumo del catálogo y aprende el código de la obra como equivalencia (igual que CRM: el código de
+        obra no se vuelve referencia interna, que en el catálogo es la Clave TC)."""
+        self.ensure_one()
+        if not producto:
+            raise UserError(_('No se obtuvo el insumo del catálogo para el concepto %s.') % (self.description or ''))
+        Eq, motor = self.env['catalogo.equivalencia'].sudo(), self.env['catalogo.motor']
+        lead = self.project_id.sudo().lead_id   # solo lectura: Costos no tiene acceso a CRM (perfil real atorres)
+        fuente = lead.fuente_catalogo or self.project_id.name or _('CONCEPTOS EXTRAORDINARIOS')
+        cod = motor.normalizar(self.codigo)
+        if cod:
+            existe = Eq.search([('fuente_norm', '=', motor.normalizar(fuente)), ('codigo_norm', '=', cod)], limit=1)
+            if existe and existe.product_tmpl_id != producto:
+                raise UserError(_('El código %(c)s de %(f)s ya apunta a %(p)s: elija ese insumo o revise el código.',
+                                  c=self.codigo, f=fuente, p=existe.product_tmpl_id.display_name))
+            if not existe:
+                Eq.create({'fuente': fuente, 'codigo_externo': self.codigo, 'descripcion_externa': self.description or self.codigo,
+                           'unidad_externa': self.uom_id.name, 'product_tmpl_id': producto.id, 'lead_id': lead.id})
+        self.write({'product_id': producto.id, 'state': 'aprobado'})
+        self._message_log(body=_('Aprobado como insumo del catálogo %(p)s (Clave TC %(c)s).', p=producto.display_name,
+                                 c=producto.clave_insumo_tc or '-'))
