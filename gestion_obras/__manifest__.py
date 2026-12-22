@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 {
-    'name': 'Gestión de Obras',
-    'version': '18.0.1.1.0',
+    'name': 'Gestión Presupuestal',
+    'version': '18.0.1.4.0',
     'summary': 'Contratos y subcontratos de obra con candado de expediente digital',
     'sequence': 165,
     'description': """
-Gestión de Obras
+Gestión Presupuestal
 ====================
 Motor de reglas de negocio para contratistas y proveedores de obra.
 Submódulos de esta versión:
@@ -14,10 +14,11 @@ Submódulos de esta versión:
 - Presupuesto Kontrol: base congelada, aditivas, deductivas, extraordinarios y órdenes de cambio.
 - Contabilidad analítica Kontrol: planes N1 a N5, N1 obligatorio, frente y partida en las tareas.
 - Matriz jerárquica de autorizaciones: niveles 1 a 4, candados de aprobación y ordenación exclusiva de pagos.
+- Control documental de contrarrecibos vinculados a OC, recepción y CFDI sin afectar pasivo hasta autorización.
     """,
-    'category': 'Gestión de Obras',
-    'depends': ['base', 'mail', 'account', 'analytic', 'purchase', 'hr_timesheet', 'sale_timesheet', 'stock_analytic', 'account_batch_payment', 'project_extra',
-        'catalogo_tc'],
+    'category': 'Gestión Presupuestal',
+    'depends': ['base', 'mail', 'account', 'analytic', 'purchase', 'hr_timesheet', 'sale_timesheet', 'stock_analytic', 'account_batch_payment', 
+        'project_extra', 'catalogo_tc', 'requisition_residents', 'base_automation'],
     'data': [
         'security/res_groups.xml',
         'security/ir.model.access.csv',
@@ -29,12 +30,19 @@ Submódulos de esta versión:
         'views/gestion_obra_contrato_views.xml',
         'views/gestion_obra_presupuesto_views.xml',
         'views/crm_presupuesto_views.xml',
+        'views/sales_presupuesto_views.xml',
         'views/gestion_obra_modificacion_views.xml',
         'views/project_task_views.xml',
         'views/pagos_views.xml',
         'report/gestion_report.xml',
         'report/report_contract_template.xml',
         'wizard/preoperative_transfer_wizard_views.xml',
+        # T0135 Consolidación de Compras y Requisiciones
+        'views/consolidacion_requisicion_views.xml',
+        'views/consolidacion_compras_views.xml',
+        'wizard/consolidacion_crear_rfq_views.xml',
+        'data/consolidacion_base_automation.xml',
+        'views/model_contrarecibo_views.xml',
     ],
     # 'demo': ['data/kontrol_analitica_demo.xml',],
     'pre_init_hook': 'pre_init_hook',

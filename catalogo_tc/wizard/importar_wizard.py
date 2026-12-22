@@ -54,7 +54,7 @@ class CatalogoImportarWizard(models.TransientModel):
                 '<li>Copias de cargas anteriores archivadas: <b>%s</b></li></ul>%s')
                 % (rep['renglones'], rep['creados'], rep['ya_existian'], rep['adoptados'], rep['equivalencias'], rep['combinaciones'],
                    rep.get('adoptados_por_nombre', 0), rep.get('copias_archivadas', 0),
-                   Markup('<div class="alert alert-warning">Copias con movimientos (no se archivaron; unifíquelas desde Insumos &gt; '
+                   Markup('<div class="alert alert-warning">Copias con movimientos (no se archivaron; unifíquelas desde Insumos > '
                           'Duplicados por unificar):<ul>%s</ul></div>') % Markup('').join(Markup('<li>%s</li>') % c for c in rep['copias_con_uso'])
                    if rep.get('copias_con_uso') else '')})
         return self._reabrir()

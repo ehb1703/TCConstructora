@@ -43,13 +43,13 @@
     </record>
     <!-- Consultas del módulo: asistencias y pagos de destajo solo de destajistas -->
     <record id="rule_hr_attendance_destajistas" model="ir.rule">
-        <field name="name">Destajistas: asistencias solo de destajistas</field>
+        <field name="name">Destajistas: asistencias solo de destajistas (consulta, captura y corrección; T0140 R5)</field>
         <field name="model_id" ref="hr_attendance.model_hr_attendance"/>
         <field name="groups" eval="[(4, ref('group_destajistas'))]"/>
         <field name="domain_force">[('employee_id.tipo_personal', '=', 'destajista')]</field>
         <field name="perm_read" eval="True"/>
-        <field name="perm_write" eval="False"/>
-        <field name="perm_create" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
         <field name="perm_unlink" eval="False"/>
     </record>
     <!-- En asistencias no hace falta complemento: todo usuario interno ya tiene la regla "sus propias asistencias" u otra más amplia,

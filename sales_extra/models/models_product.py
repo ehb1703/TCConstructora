@@ -36,6 +36,7 @@ class supplyProductTemplate(models.Model):
 
 class productTemplateLine(models.Model):
     _name = 'product.template.line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Datos complementarios'
 
     item_id = fields.Many2one('product.template', string='Concepto')

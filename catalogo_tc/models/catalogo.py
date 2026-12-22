@@ -59,5 +59,14 @@ class CatalogoCategoriaFamilia(models.Model):
 class ProductTipoInsumoCatalogo(models.Model):
     _inherit = 'product.tipo.insumo'
 
-    cuenta_gasto_id = fields.Many2one('account.account', string='Cuenta de gasto para altas', company_dependent=True, tracking=True,
-        help='Cuenta de gasto que reciben los insumos nuevos de este tipo (la exige Cotizaciones). La define el Administrador del Catálogo.')
+    cuenta_gasto_id = fields.Many2one('account.account', string='Cuenta del gasto', company_dependent=True, tracking=True,
+        help='Cuenta de gasto que reciben los insumos nuevos de este tipo (la exige Cotizaciones). La define el Administrador del Catálogo.',
+        domain="[('deprecated', '=', False), ('account_type', 'not in', ('asset_receivable','liability_payable','asset_cash','liability_credit_card','off_balance'))]")
+
+    def write(self, values):
+        if values.get('cuenta_gasto_id'):
+            self.env.cr.execute('''UPDATE product_template pt SET property_account_expense_id = t1.cuenta_gasto_id
+                FROM (SELECT pt.id, pti.cuenta_gasto_id FROM product_tipo_insumo pti JOIN product_template pt ON pti.ID = pt.tipo_insumo_id 
+                    WHERE pti.id = ''' + str(self.id) + '''AND (pti.cuenta_gasto_id->>'1' != pt.property_account_expense_id->>'1' 
+                        OR pt.property_account_expense_id IS NULL)) as t1 WHERE pt.id =  t1.ID;''')
+        return super().write(vals)

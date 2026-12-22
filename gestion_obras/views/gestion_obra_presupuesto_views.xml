@@ -81,7 +81,7 @@
                         <div class="col-12 col-md-4">
                             <div class="border rounded p-3 h-100">
                                 <div class="text-muted small text-uppercase">Saldo Disponible Compras</div>
-                                <field name="saldo_disponible_compras" class="fs-4 fw-bold" decoration-danger="saldo_disponible_compras &lt; 0" decoration-success="saldo_disponible_compras &gt;= 0"/>
+                                <field name="saldo_disponible_compras" class="fs-4 fw-bold" decoration-danger="saldo_disponible_compras &lt; 0" decoration-success="saldo_disponible_compras >= 0"/>
                                 <div class="small text-muted">Comprometido: <field name="monto_comprometido_oc" class="d-inline"/></div>
                             </div>
                         </div>
@@ -96,6 +96,10 @@
                                     <field name="financiamiento"/>
                                     <field name="utilidad"/>
                                     <field name="adicionales"/>
+                                    <field name="total" sum="Total"/>
+                                    <field name="monto_modificaciones" sum="Modificaciones"/>
+                                    <field name="monto_comprometido_oc" sum="Comprometido"/>
+                                    <field name="monto_control" sum="Control"/>
                                 </list>
                             </field>
                         </page>
@@ -113,8 +117,6 @@
                                     <field name="cantidad_base"/>
                                     <field name="precio_unitario_base"/>
                                     <field name="monto_total_partida" sum="Base"/>
-                                    <!--field name="monto_modificaciones" sum="Modificaciones"/>
-                                    <field name="monto_control" sum="Control"/-->
                                     <field name="indirecto"/>
                                     <field name="financiamiento"/>
                                     <field name="utilidad"/>
@@ -167,7 +169,7 @@
         </field>
     </record>
 
-    <menuitem id="menu_presupuestos_gestion_obra" name="Presupuestos" parent="menu_gestion_obras_root" sequence="20">
+    <menuitem id="menu_presupuestos_gestion_obra" name="Presupuestos" parent="menu_gestion_obras_root" sequence="5">
         <menuitem id="menu_gestion_obra_presupuesto" name="Presupuesto Kontrol" action="action_gestion_obra_presupuesto" sequence="20"/>
     </menuitem>
 

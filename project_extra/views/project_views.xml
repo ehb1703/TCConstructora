@@ -89,10 +89,10 @@
                                 <div t-if="record.alias_email.value" class="text-muted text-truncate" t-att-title="record.alias_email.value">
                                     <span class="fa fa-envelope-o me-2" aria-label="Domain Alias" title="Domain Alias"></span><field name="alias_email"/>
                                 </div>
-                                <div t-if="record.rating_active.raw_value and record.rating_count.raw_value &gt; 0" class="d-flex text-muted" groups="project.group_project_rating">
+                                <div t-if="record.rating_active.raw_value and record.rating_count.raw_value > 0" class="d-flex text-muted" groups="project.group_project_rating">
                                     <b class="me-1">
-                                        <span class="fa mt4 fa-smile-o fw-bolder text-success" t-if="record.rating_avg.raw_value &gt;= 3.66" title="Average Rating: Satisfied" role="img" aria-label="Happy face"/>
-                                        <span class="fa mt4 fa-meh-o fw-bolder text-warning" t-elif="record.rating_avg.raw_value &gt;= 2.33" title="Average Rating: Okay" role="img" aria-label="Neutral face"/>
+                                        <span class="fa mt4 fa-smile-o fw-bolder text-success" t-if="record.rating_avg.raw_value >= 3.66" title="Average Rating: Satisfied" role="img" aria-label="Happy face"/>
+                                        <span class="fa mt4 fa-meh-o fw-bolder text-warning" t-elif="record.rating_avg.raw_value >= 2.33" title="Average Rating: Okay" role="img" aria-label="Neutral face"/>
                                         <span class="fa mt4 fa-frown-o fw-bolder text-danger" t-else="" title="Average Rating: Dissatisfied" role="img" aria-label="Sad face"/>
                                     </b>
                                     <t t-if="record.rating_avg.raw_value % 1 == 0">
@@ -114,7 +114,7 @@
                                             <field name="label_proj" class="ms-1"/>
                                         </div>
                                     </a>
-                                    <!--a groups='project.group_project_milestone' t-if="record.allow_milestones and record.allow_milestones.raw_value and record.milestone_count.raw_value &gt; 0"
+                                    <!--a groups='project.group_project_milestone' t-if="record.allow_milestones and record.allow_milestones.raw_value and record.milestone_count.raw_value > 0"
                                         class="d-inline-block btn-link text-dark small me-1"
                                         role="button"
                                         name="action_get_list_view"
@@ -406,6 +406,6 @@
         <field name="context">{'default_allow_billable': True, 'sale_show_partner_name': True, 'display_milestone_deadline': True, 'create': False, 'import': False}</field>
     </record>
 
-    <menuitem id="menu_project_block" name="Bloques" parent="project.menu_main_pm" action="open_view_blocks_all" sequence="5"/>
+    <menuitem id="menu_project_block" name="Bloques" parent="project.menu_main_pm" action="open_view_blocks_all" sequence="1"/>
 
 </odoo>

@@ -8,7 +8,8 @@ NIVEL_3 = 'gestion_obras.group_tc_contracts_manager'
 NIVEL_2 = 'gestion_obras.group_tc_director_operativo'
 NIVEL_1 = 'gestion_obras.group_tc_director_general'
 NOMBRE_NIVEL = {NIVEL_4: 'Nivel 4: Control Presupuestal y Cambios', NIVEL_3: 'Nivel 3: Gerencia de Operaciones y Contratos',
-                NIVEL_2: 'Nivel 2: Director Operativo', NIVEL_1: 'Nivel 1: Director General'}
+                NIVEL_2: 'Nivel 2: Director Operativo', NIVEL_1: 'Nivel 1: Director General',
+                'gestion_obras.group_precios_unitarios': 'Precios Unitarios (APU)'}   # T0142
 
 
 def exigir_nivel(env, grupo, accion):

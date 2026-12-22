@@ -33,6 +33,7 @@ class requisitionMaterials(models.Model):
         string='Tipo de concepto', tracking=True)
     codigo = fields.Char(string='Codigo')
     description = fields.Char(string='Descripción')
+    motivo = fields.Char(string='Motivo', tracking=True, help='Qué motiva la necesidad de la adquisición.')
     project_id = fields.Many2one('project.project', string='Obra')
     project_domain = fields.Char(readonly=True, store=False, compute=_compute_domain_project)
     product_id = fields.Many2one('product.template', string='Concepto')
@@ -46,8 +47,13 @@ class requisitionMaterials(models.Model):
         """if self.env.user.login == 'admin':
             return super()._search(domain, offset=offset, limit=limit, order=order)"""
 
-        if self.env.user.has_group('requisition_residents.group_requisition_capture'):
-            domain = [('create_uid', '=', self.env.user.id)]
+        # El residente solo ve los conceptos que capturó. Quien los revisa o aprueba (Encargado, Costos, Administrador) ve todos aunque
+        # también tenga Captura (atorres, el usuario real de Costos, la tiene); el filtro se suma a la búsqueda en lugar de reemplazarla.
+        user = self.env.user
+        revisa = any(user.has_group(g) for g in ('requisition_residents.group_requisition_admin', 'requisition_residents.group_encargado',
+                                                  'requisition_residents.group_costos'))
+        if not revisa and user.has_group('requisition_residents.group_requisition_capture'):
+            domain = list(domain) + [('create_uid', '=', user.id)]
 
         return super()._search(domain, offset=offset, limit=limit, order=order)
         
@@ -122,7 +128,8 @@ class requisitionMaterials(models.Model):
                 iva = self.env['account.tax'].search([('name','=','16%'),('type_tax_use','=','purchase')])
                 type = 'consu'
 
-            concepto = self.env['product.template'].create({'categ_id':cat.id, 'uom_id':self.uom_id.id, 'uom_po_id':self.uom_id.id, 
+            # el producto lo crea el sistema: con valoración automática, fijar el costo exige permisos contables que Costos no tiene
+            concepto = self.env['product.template'].sudo().create({'categ_id':cat.id, 'uom_id':self.uom_id.id, 'uom_po_id':self.uom_id.id, 
                 'type':type, 'default_code':self.codigo, 'name':self.description, 'purchase_ok':purchase, 'sale_ok':sale, 'list_price':self.price, 
                 'standard_price':self.price, 'supplier_taxes_id':[(6, 0, iva.ids)], 'active':True,})
 
