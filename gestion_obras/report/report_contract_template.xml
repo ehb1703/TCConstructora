@@ -145,6 +145,11 @@
                                 <td style="border: none; padding: 5px; text-align: justify;"><t t-esc="exp.docto_id.nombre_archivo"/></td>
                             </tr>
                         </t>
+                        <t t-if="o.pagare">
+                            <tr>
+                                <td style="border: none; padding: 5px; text-align: justify;">PAGARÉ</td>
+                            </tr>
+                        </t>
                     </table>
                     <br/>
                 </div>

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión Presupuestal',
-    'version': '18.0.1.4.0',
+    'version': '18.0.1.5.0',
     'summary': 'Contratos y subcontratos de obra con candado de expediente digital',
     'sequence': 165,
     'description': """
@@ -30,6 +30,7 @@ Submódulos de esta versión:
         'data/mail_template_gestion.xml',
         'views/gestion_obra_contrato_views.xml',
         'views/gestion_obra_presupuesto_views.xml',
+        'views/presupuesto_admin_views.xml',   # T0139 (después del menú Presupuestos)
         'views/crm_presupuesto_views.xml',
         'views/sales_presupuesto_views.xml',
         'views/gestion_obra_modificacion_views.xml',
@@ -44,6 +45,8 @@ Submódulos de esta versión:
         'wizard/consolidacion_crear_rfq_views.xml',
         'data/consolidacion_base_automation.xml',
         'views/model_contrarecibo_views.xml',
+        'views/administrativo_views.xml',   # T0139
+        'views/presupuesto_admin_compras_views.xml',   # T0139 fase 2 (hereda la vista de contrarecibos)
     ],
     # 'demo': ['data/kontrol_analitica_demo.xml',],
     'pre_init_hook': 'pre_init_hook',

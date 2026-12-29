@@ -19,7 +19,6 @@
                 <field name="product_qty" sum="Total"/>
                 <field name="tipo_requerimiento" widget="badge" decoration-warning="tipo_requerimiento == 'extraordinario'"/>
                 <field name="motivo"/>
-                <field name="motivo_extraordinario" optional="show"/>
                 <field name="urgencia" optional="show"/>
                 <field name="supplier_ids" widget="many2many_tags" string="Proveedor sugerido" optional="show" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
             </list>
@@ -78,9 +77,8 @@
                 </div>
             </xpath>
             <xpath expr="//header" position="inside">
-                <button name="action_solicitar_extraordinario" type="object" string="Solicitar APU / aditiva" class="btn-primary"
-                        invisible="tipo_requerimiento != 'extraordinario' or modificacion_id or state not in ('draft', 'sent')"
-                        groups="gestion_obras.group_precios_unitarios,gestion_obras.group_tc_budget_control"/>
+                <button name="action_solicitar_extraordinario" type="object" string="Solicitar APU / aditiva" class="btn-primary" invisible="tipo_requerimiento != 'extraordinario' or modificacion_id or state not in ('draft', 'sent')" groups="gestion_obras.group_precios_unitarios,gestion_obras.group_tc_budget_control"/>
+                <button name="action_aprobar_admin" string="Aprobar (Presupuesto Administrativo)" type="object" class="btn-primary" invisible="not es_administrativa or matriz_admin_completa or state not in ('draft', 'sent')"/>
             </xpath>
             <xpath expr="//field[@name='partner_ref']" position="after">
                 <field name="proyecto_global_id" invisible="not proyecto_global_id" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
@@ -89,6 +87,8 @@
                 <field name="tipo_requerimiento" widget="badge" decoration-warning="tipo_requerimiento == 'extraordinario'" invisible="tipo_requerimiento != 'extraordinario'"/>
                 <field name="monto_extraordinario" invisible="tipo_requerimiento != 'extraordinario'"/>
                 <field name="modificacion_id" invisible="tipo_requerimiento != 'extraordinario'" readonly="1" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
+                <field name="es_administrativa" invisible="1"/>
+                <field name="department_id" invisible="project_id" required="es_administrativa" readonly="state not in ('draft', 'sent')" options="{'no_create': True}"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="before">
                 <field name="requisicion_line_ids" column_invisible="1"/>
@@ -100,6 +100,16 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='analytic_distribution']" position="attributes">
                 <attribute name="readonly">requisicion_line_ids</attribute>
+            </xpath>
+            <xpath expr="//notebook" position="before">
+                <div class="alert alert-info" role="alert" invisible="not es_administrativa">
+                    <b>Compra administrativa</b> (Presupuesto Administrativo). Autorización requerida: <field name="matriz_admin" class="d-inline"/>
+                    <field name="matriz_admin_completa" invisible="1"/>
+                    <div invisible="not aprobo_admin1_id">Aprobación 1: <field name="aprobo_admin1_id" class="d-inline" readonly="1"/>
+                        <field name="fecha_admin1" class="d-inline" readonly="1"/></div>
+                    <div invisible="not aprobo_admin2_id">Aprobación 2: <field name="aprobo_admin2_id" class="d-inline" readonly="1"/>
+                        <field name="fecha_admin2" class="d-inline" readonly="1"/></div>
+                </div>
             </xpath>
         </field>
     </record>

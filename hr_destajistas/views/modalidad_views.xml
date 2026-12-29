@@ -19,8 +19,7 @@
                         <field name="tipo_nuevo" readonly="1"/>
                         <field name="fecha_cambio"/>
                         <field name="obra_id" required="tipo_nuevo == 'destajista'" options="{'no_create': True}"/>
-                        <field name="residente_id" invisible="tipo_nuevo != 'destajista'" required="tipo_nuevo == 'destajista'"
-                               options="{'no_create': True}"/>
+                        <field name="residente_id" invisible="tipo_nuevo != 'destajista'" required="tipo_nuevo == 'destajista'" options="{'no_create': True}"/>
                         <field name="horario_id" required="1" options="{'no_create': True}"/>
                     </group>
                 </group>

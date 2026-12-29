@@ -4,10 +4,6 @@ from odoo.exceptions import UserError
 import json
 
 TIPOS_REQUERIMIENTO = [('ordinario', 'Ordinario'), ('extraordinario', 'Extraordinario')]
-# Matriz de validaciones, Residente de Obra: "seleccionar el motivo (Cambio de especificación, Solicitud del cliente, Ajuste en sitio)";
-# con "Otro" el residente escribe el motivo
-MOTIVOS = [('cambio_especificacion', 'Cambio de especificación'), ('solicitud_cliente', 'Solicitud del cliente'),
-           ('ajuste_sitio', 'Ajuste en sitio'), ('otro', 'Otro')]
 # El proceso anterior escribía estos estados; se traducen a los de la especificación
 ESTADOS_ANTERIORES = {'send': 'in_approval', 'aprobado': 'sent_purchase'}
 GRUPO_COSTOS = 'requisition_residents.group_costos'
@@ -149,14 +145,11 @@ class RequisitionMaterialsLine(models.Model):
     tipo_requerimiento = fields.Selection(TIPOS_REQUERIMIENTO, string='Tipo de Requerimiento', default='ordinario', required=True,
         help='Clasifica si la solicitud corresponde a insumos previstos en el catálogo base o a una aditiva/extra.')
     # T0141: etiqueta distinta del Motivo obligatorio de cada insumo (T0137) para que no haya dos columnas "Motivo"
-    motivo_tipo = fields.Selection(MOTIVOS, string='Tipo de motivo extraordinario')
-    motivo_extraordinario = fields.Text(string='Motivo Extraordinario',
-        help='Justificación técnica de la necesidad extraordinaria (mínimo 15 caracteres).')
+    motivo_id = fields.Many2one('requisition.catalog.motivos', string='Motivo')
     compra_line_ids = fields.Many2many('purchase.order.line', 'requisicion_materiales_compra_rel', 'requisicion_line_id', 'compra_line_id',
         string='Líneas de compra', copy=False)
     atendida_anterior = fields.Boolean(string='Atendida por el proceso anterior', copy=False)
     pendiente_cotizar = fields.Boolean(string='Pendiente de cotizar', compute='_compute_pendiente_cotizar', store=True)
-
     
 
     @api.depends('state', 'compra_line_ids', 'atendida_anterior')
@@ -164,28 +157,8 @@ class RequisitionMaterialsLine(models.Model):
         for line in self:
             line.pendiente_cotizar = line.state == 'sent_purchase' and not line.compra_line_ids and not line.atendida_anterior
 
-    @api.onchange('motivo_tipo')
-    def _onchange_motivo_tipo(self):
-        if self.motivo_tipo and self.motivo_tipo != 'otro':
-            self.motivo_extraordinario = dict(MOTIVOS)[self.motivo_tipo]
-        elif self.motivo_tipo == 'otro' and self.motivo_extraordinario in dict(MOTIVOS).values():
-            self.motivo_extraordinario = False
-
-    @api.onchange('tipo_requerimiento')
-    def _onchange_tipo_requerimiento(self):
-        if self.tipo_requerimiento != 'extraordinario':
-            self.motivo_tipo = False
-            self.motivo_extraordinario = False
-
-    @api.model
-    def _motivo_desde_lista(self, vals):
-        # El motivo de la lista se guarda como texto en motivo_extraordinario (el campo del catálogo); "Otro" usa lo que escribió
-        if vals.get('motivo_tipo') and vals['motivo_tipo'] != 'otro':
-            vals['motivo_extraordinario'] = dict(MOTIVOS)[vals['motivo_tipo']]
-        return vals
-
     # Lo que captura el residente: una vez enviada la requisición ya no cambia (lo autorizado por Costos es lo que se consolida y compra).
-    CAMPOS_CAPTURA = {'product_id', 'product_qty', 'product_uom_id', 'frente_id', 'tipo_requerimiento', 'motivo_tipo', 'motivo_extraordinario'}
+    CAMPOS_CAPTURA = {'product_id', 'product_qty', 'product_uom_id', 'frente_id', 'tipo_requerimiento', 'motivo_id.motivo', 'motivo'}
 
     def _validar_captura_abierta(self, requisiciones):
         if self.env.su:
@@ -198,12 +171,12 @@ class RequisitionMaterialsLine(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         self._validar_captura_abierta(self.env['requisition.materials'].browse([v['req_id'] for v in vals_list if v.get('req_id')]))
-        return super().create([self._motivo_desde_lista(dict(v)) for v in vals_list])
+        return super().create(vals_list)
 
     def write(self, vals):
         if self.CAMPOS_CAPTURA & set(vals):
             self._validar_captura_abierta(self.mapped('req_id'))
-        return super().write(self._motivo_desde_lista(dict(vals)))
+        return super().write(vals)
 
     def unlink(self):
         self._validar_captura_abierta(self.mapped('req_id'))

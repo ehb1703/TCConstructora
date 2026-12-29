@@ -5,6 +5,17 @@ from odoo.osv import expression
 from .hr_employee import TIPOS_PERSONAL
 
 SIN_DESTAJISTAS = [('tipo_personal', '!=', 'destajista')]
+# Quién puede pedir ver destajistas con el contexto 'mostrar_destajistas' (módulo Destajistas y reporte de asistencias). Sin uno de estos
+# grupos el contexto se ignora: abrir la pantalla de Destajistas escribiendo la dirección ya no muestra la lista (hallazgo 21-dic-2026).
+GRUPOS_VER_DESTAJISTAS = ('hr.group_hr_user', 'hr_destajistas.group_destajistas', 'hr_attendance.group_hr_attendance_officer',
+                          'hr_attendance.group_hr_attendance_manager')
+
+
+def puede_ver_destajistas(env):
+    if env.su:
+        return True
+    grupos = env.user.groups_id
+    return any(g in grupos for g in (env.ref(x, raise_if_not_found=False) for x in GRUPOS_VER_DESTAJISTAS) if g)
 
 # Los destajistas no se eligen en Asistencias ni en Nómina: se consultan solo en el módulo Destajistas.
 # Se conservan los dominios que ya pone hr_extra (finiquito y empresa) y se agrega la condición de tipo de personal.
@@ -69,7 +80,7 @@ class HrEmployeeOcultarEnPantalla(models.Model):
         return res
 
     def _dominio_pantalla(self, domain):
-        if self.env.context.get('mostrar_destajistas'):
+        if self.env.context.get('mostrar_destajistas') and puede_ver_destajistas(self.env):
             return domain or []
         return expression.AND([domain or [], SIN_DESTAJISTAS])
 
@@ -108,7 +119,7 @@ class HrEmployeePublicOcultarEnPantalla(models.Model):
     tipo_personal = fields.Selection(TIPOS_PERSONAL, string='Tipo de personal', readonly=True)
 
     def _dominio_pantalla(self, domain):
-        if self.env.context.get('mostrar_destajistas'):
+        if self.env.context.get('mostrar_destajistas') and puede_ver_destajistas(self.env):
             return domain or []
         return expression.AND([domain or [], SIN_DESTAJISTAS])
 
