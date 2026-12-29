@@ -9,10 +9,15 @@ class ProjectTaskPartida(models.Model):
     # T0110: cada tarea (partida de la obra) lleva su subcuenta analítica; las horas que se registran en ella la toman sola
     frente_account_id = fields.Many2one('account.analytic.account', string='Frente (N2)', tracking=True, index='btree_not_null',
         compute='_compute_frente_account_id', store=True, readonly=False, recursive=True,
-        domain=lambda self: [('root_plan_id', '=', self.env.ref('gestion_obras.plan_n2_frente', raise_if_not_found=False).id or 0)])
+        domain=lambda self: [('root_plan_id', '=', self._plan_kontrol('plan_n2_frente').id or 0)])
     partida_account_id = fields.Many2one('account.analytic.account', string='Partida (N3)', tracking=True, index='btree_not_null',
         compute='_compute_partida_account_id', store=True, readonly=False, recursive=True,
-        domain=lambda self: [('root_plan_id', '=', self.env.ref('gestion_obras.plan_n3_partida', raise_if_not_found=False).id or 0)])
+        domain=lambda self: [('root_plan_id', '=', self._plan_kontrol('plan_n3_partida').id or 0)])
+
+    def _plan_kontrol(self, xmlid):
+        """ Plan N2/N3 de T0110, o un plan vacío si no existe. Desde T0133 gestion_obras ya no crea los planes N2-N5 (solo existen donde
+        los instaló una versión anterior, como pruebas); sin esto la instalación en una base sin ellos (producción) fallaba. """
+        return self.env.ref(f'gestion_obras.{xmlid}', raise_if_not_found=False) or self.env['account.analytic.plan']
 
     # La subtarea hereda el frente y la partida de su tarea padre mientras no se le asignen otros.
     # Un cómputo por campo: si compartieran método, dar uno al crear dejaría sin calcular el otro.
@@ -37,8 +42,7 @@ class ProjectTaskPartida(models.Model):
 
     @api.constrains('frente_account_id', 'partida_account_id', 'company_id')
     def _check_cuentas_partida(self):
-        planes = {'frente_account_id': self.env.ref('gestion_obras.plan_n2_frente', raise_if_not_found=False),
-                  'partida_account_id': self.env.ref('gestion_obras.plan_n3_partida', raise_if_not_found=False)}
+        planes = {'frente_account_id': self._plan_kontrol('plan_n2_frente'), 'partida_account_id': self._plan_kontrol('plan_n3_partida')}
         for task in self:
             for campo, plan in planes.items():
                 cuenta = task[campo]
@@ -58,8 +62,7 @@ class ProjectTaskPartida(models.Model):
                 lineas = lineas.filtered(lambda l: not l.validated)
             for task in self:
                 cuentas = task._cuentas_partida_por_columna()
-                columnas = {task.env.ref('gestion_obras.plan_n2_frente')._column_name(): False,
-                            task.env.ref('gestion_obras.plan_n3_partida')._column_name(): False}
+                columnas = {plan._column_name(): False for plan in (task._plan_kontrol('plan_n2_frente') | task._plan_kontrol('plan_n3_partida'))}
                 columnas.update(cuentas)
                 lineas_task = lineas.filtered(lambda l: l.task_id == task)
                 if lineas_task:

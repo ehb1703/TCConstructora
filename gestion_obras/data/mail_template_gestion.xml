@@ -5,7 +5,7 @@
         <record id="mail_tmpl_presupuesto_base" model="mail.template">
             <field name="name">Presupuesto Base</field>
             <field name="model_id" ref="model_gestion_obra_presupuesto_base"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">Presupuesto Base - {{object.name}}</field>
             <field name="body_html" type="html">
@@ -32,7 +32,7 @@
         <record id="mail_tmpl_presupuesto_preoperativo" model="mail.template">
             <field name="name">Presupuesto Preoperativo</field>
             <field name="model_id" ref="model_gestion_obra_presupuesto_preoperativo"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">Presupuesto Preoperativo - {{object.name}}</field>
             <field name="body_html" type="html">
@@ -59,7 +59,7 @@
         <record id="mail_tmpl_expediente_subcontratista" model="mail.template">
             <field name="name">Expediente Incompleto</field>
             <field name="model_id" ref="model_gestion_obra_contrato"/>
-            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com&gt;</field>
+            <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
             <field name="subject">Expediente Incompleto - {{object.partner_id.name}}</field>
             <field name="body_html" type="html">

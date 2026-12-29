@@ -43,8 +43,7 @@
             </xpath>
 
             <xpath expr="//field[@name='line_ids']/list/field[@name='product_qty']" position="after">
-                <field name="motivo_tipo" required="tipo_requerimiento == 'extraordinario'" readonly="parent.state != 'draft' or tipo_requerimiento != 'extraordinario'"/>
-                <field name="motivo_extraordinario" required="tipo_requerimiento == 'extraordinario'" force_save="1" readonly="parent.state != 'draft' or motivo_tipo != 'otro'"/>
+                <field name="motivo_id" required="tipo_requerimiento == 'extraordinario'" readonly="parent.state != 'draft'"/>
             </xpath>
 
             <xpath expr="//field[@name='oc_ids']" position="replace">

@@ -20,6 +20,9 @@ class HrModalidadLaboral(models.Model):
     fecha_fin = fields.Date(string='Fecha de término')
     numero = fields.Char(string='Número de checador', help='Número con el que checó en este periodo (serie D para destajistas).')
     motivo = fields.Text(string='Motivo del cambio')
+    # T0140 (ajuste 18-dic-2026): obra y horario con que inició el periodo (el horario no tiene historial en otro lado)
+    project_id = fields.Many2one('project.project', string='Obra asignada')
+    resource_calendar_id = fields.Many2one('resource.calendar', string='Horario')
     estado = fields.Selection([('vigente', 'Vigente'), ('concluido', 'Concluido')], string='Estado', compute='_compute_estado')
 
     @api.depends('fecha_inicio', 'fecha_fin')

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Extra Proyectos',
-    'version': '1.7',
+    'version': '1.8',
     'summary': 'Extra de proyectos',
     'sequence': 151,
     'description': """

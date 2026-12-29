@@ -60,7 +60,6 @@ class productBudgetItem(models.Model):
     line_ids = fields.One2many('product.budget.item.line', 'item_id', string='Datos complementarios')
     active = fields.Boolean(string='Activo')
 
-
 class productBudgetItemLine(models.Model):
     _name = 'product.budget.item.line'
     _description = 'Datos complementarios'

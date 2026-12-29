@@ -44,6 +44,10 @@
                             <field name="evidencia_servicio_filename" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="state != 'borrador'"/>
                             <field name="currency_id" invisible="1"/>
+                            <field name="es_administrativa" invisible="1"/>
+                            <field name="requiere_contrato" invisible="1"/>
+                            <field name="contrato_firmado_filename" invisible="1"/>
+                            <field name="contrato_firmado" filename="contrato_firmado_filename" invisible="not requiere_contrato" required="requiere_contrato" readonly="state != 'borrador'"/>
                         </group>
                         <group string="Programación y Control de Saldos">
                             <field name="oc_total"/>

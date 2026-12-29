@@ -43,7 +43,17 @@ def asignar_matriz_autorizaciones(env):
 
 
 def aplicar_consolidacion_compras(env):
-    """T0135: estados nuevos de la requisición y umbral de dirección. Lo usan la instalación y la migración 18.0.1.2.0."""
+    """T0135: estados nuevos de la requisición y umbral de dirección. Lo usa la instalación."""
+    migrar_estados_requisiciones(env)
+    # Regla 5: su umbral es el parámetro 'Aprobación de Dirección' de Compras > Ajustes (T0145, inicial $100,000). Aquí solo se ajusta la
+    # aprobación nativa en dos pasos de instalaciones nuevas: la validación dispara cuando la orden pasa a 'Por aprobar', que solo existe con la
+    # aprobación de órdenes en dos pasos (Compras > Ajustes > Aprobación de órdenes) a partir de ese monto
+    env['res.company'].search([]).write({'po_double_validation': 'two_step', 'po_double_validation_amount': 100000.0})
+
+
+def migrar_estados_requisiciones(env):
+    """T0135: las requisiciones con estados del proceso anterior pasan a los nuevos. Idempotente. La usan la instalación y la migración
+    18.0.1.5.0 (no toca ninguna configuración)."""
     cr = env.cr
     # Estados nuevos de la requisición: Enviado -> En Autorización; Aprobado (ya con cotizaciones) -> Enviado a Compras
     cr.execute("UPDATE requisition_materials SET state = 'in_approval' WHERE state = 'send'")
@@ -53,9 +63,6 @@ def aplicar_consolidacion_compras(env):
                   WHERE r.id = l.req_id AND r.state = 'sent_purchase' AND l.atendida_anterior IS NOT TRUE
                   AND EXISTS (SELECT 1 FROM purchase_order po WHERE po.materials_id = r.id)""")
     env['requisition.materials.line'].search([])._compute_pendiente_cotizar()
-    # Regla 5 (umbral de $100,000 MXN): la validación dispara cuando la orden pasa a 'Por aprobar', que solo existe con la
-    # aprobación de órdenes en dos pasos (Compras > Ajustes > Aprobación de órdenes) a partir de ese monto
-    env['res.company'].search([]).write({'po_double_validation': 'two_step', 'po_double_validation_amount': 100000.0})
 
 
 def post_init_hook(env):
@@ -88,7 +95,8 @@ def post_init_hook(env):
 
 def pre_init_hook(env):
     #Adopta los documentos y tipos de contratista capturados a mano con el mismo nombre, para no duplicarlos al instalar.
-    adoptar_kontrol(env)
+    # adoptar_kontrol (T0110) quedó comentada: los planes N1-N5 ya no los instala gestion_obras; llamarla hacía fallar toda instalación
+    # nueva con NameError (hallazgo 21-dic-2026).
     IMD = env['ir.model.data']
 
     def adoptar(xmlid, registro):

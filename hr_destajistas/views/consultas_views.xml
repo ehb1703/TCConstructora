@@ -113,7 +113,7 @@
             <search string="Asistencias de destajistas">
                 <field name="employee_id" string="Destajista"/>
                 <field name="project_id"/>
-                <filter name="hoy" string="Hoy" domain="[('check_in', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="hoy" string="Hoy" domain="[('check_in', '>=', context_today().strftime('%Y-%m-%d'))]"/>
                 <filter name="sin_salida" string="Sin salida" domain="[('check_out', '=', False)]"/>
                 <filter name="fecha" string="Fecha de entrada" date="check_in"/>
                 <group expand="0" string="Agrupar por">

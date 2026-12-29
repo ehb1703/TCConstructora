@@ -45,6 +45,7 @@ class GestionObraContrato(models.Model):
     diaspago = fields.Integer(string='Días para pagar')
     suministro = fields.Selection([('contratista', 'El Contratista'), ('subcontratista', 'El Subcontratista'), ('ambos', 'Ambos, según el presupuesto')], 
         string='Medio de Pago', required=True, tracking=True)
+    pagare = fields.Boolean(string='Pagaré', default=False)
     state = fields.Selection([('draft', 'Borrador'), ('in_approval', 'En espera de Vo.Bo. de Dirección'), ('active', 'Activo / Firmado'),
         ('done', 'Finiquitado'), ('cancel', 'Cancelado')], string='Estatus', default='draft', required=True, tracking=True,
         group_expand='_group_expand_states')

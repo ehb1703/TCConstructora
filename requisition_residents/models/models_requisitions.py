@@ -451,7 +451,10 @@ class requisitionDestajo(models.Model):
             piecework_ids = []
             if record.req_id and record.req_id.project_id:
                 project = record.req_id.project_id
-                if project.bloque:
+                # T0145: el bloque ahora es project.blocks (Bloque → Proyecto); se conserva la unión de especialidades del bloque
+                if project.block_id.block_id:
+                    piecework_ids = project.block_id.block_id.lead_ids.tipo_obra_id.piecework_ids.ids
+                if not piecework_ids and project.bloque:   # obras anteriores que solo traen el texto del bloque
                     bloque = self.env['project.bloque'].search([('name', '=', project.bloque)], limit=1)
                     if bloque:
                         piecework_ids = bloque.lead_ids.tipo_obra_id.piecework_ids.ids

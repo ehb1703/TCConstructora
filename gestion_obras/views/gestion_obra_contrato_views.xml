@@ -104,12 +104,13 @@
                     </group>
                     <group>
                         <group>
+                            <field name="pagare" readonly="state not in ('draft', 'in_approval')"/>
                             <field name="suministro" readonly="state not in ('draft', 'in_approval')"/>
                             <field name="plazo" readonly="state not in ('draft', 'in_approval')"/>
                             <field name="penalizacion" readonly="state not in ('draft', 'in_approval')"/>
-                            <field name="dias" readonly="state not in ('draft', 'in_approval')"/>
                         </group>
                         <group>
+                            <field name="dias" readonly="state not in ('draft', 'in_approval')"/>
                             <field name="diaspago" readonly="state not in ('draft', 'in_approval')"/>
                             <field name="testigo1" readonly="state not in ('draft', 'in_approval')"/>
                             <field name="testigo2" readonly="state not in ('draft', 'in_approval')"/>

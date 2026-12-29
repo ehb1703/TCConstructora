@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- T0137 (ajuste 18-dic-2026): el asistente de alta del Catálogo muestra el Concepto Extraordinario de origen y la sugerencia del catálogo -->
+    <record id="view_catalogo_alta_wizard_form_concepto" model="ir.ui.view">
+        <field name="name">catalogo.alta.wizard.form.concepto</field>
+        <field name="model">catalogo.alta.wizard</field>
+        <field name="inherit_id" ref="catalogo_tc.view_catalogo_alta_wizard_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[field[@name='linea_id']]" position="after">
+                <group invisible="not concepto_id" string="Concepto extraordinario">
+                    <field name="concepto_id" readonly="1" options="{'no_open': True}"/>
+                    <field name="concepto_codigo"/>
+                    <field name="concepto_descripcion"/>
+                    <field name="sugerencia_motivo" invisible="not sugerencia_motivo"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

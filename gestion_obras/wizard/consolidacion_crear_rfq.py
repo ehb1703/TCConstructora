@@ -49,8 +49,7 @@ class CrearRfqConsolidadaWizard(models.TransientModel):
                                           'cantidad': 0.0, 'lineas': self.env['requisition.materials.line'], 'motivos': []})
             g['cantidad'] += linea.product_qty
             g['lineas'] |= linea
-            if linea.motivo_extraordinario and linea.motivo_extraordinario not in g['motivos']:
-                g['motivos'].append(linea.motivo_extraordinario)
+            
         return grupos
 
     def _validar(self):

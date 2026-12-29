@@ -14,7 +14,7 @@ Factura de Anticipo automática al confirmar orden de venta
     'category': 'Sales/Sales',
     'depends': ['base', 'product', 'sale_project', 'product_unspsc', 'purchase'],
     'data': [
-	'data/insumos_catalogo_data.xml',
+	#'data/insumos_catalogo_data.xml',
         'security/ir.model.access.csv',        
         'views/product_views.xml',
         'views/sale_catalog_views.xml',
