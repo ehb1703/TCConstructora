@@ -35,7 +35,7 @@ class purchaseOrderInherit(models.Model):
         help='Persona de Compras que gestiona esta solicitud. Al asignarla se registra en la bitácora y en Consulta de asignación.')
     block_id = fields.Many2one('project.blocks', string='Bloque')
     obra_domain = fields.Char(readonly=True, store=False, compute=_compute_domain_obra)
-    no_contrato = fields.Char(string='No. de Contrado')
+    no_contrato = fields.Char(string='No. de Contrato')
     tipo_solicitud = fields.Char(string='Tipo de Solicitud', default='Ordinaria')
 
     STATES_LABELS = {'draft': 'Solicitud de cotización', 'sent': 'Solicitud de cotización enviada', 'purchase': 'Orden de compra', 'done': 'Bloqueado',

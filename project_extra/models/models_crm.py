@@ -194,6 +194,8 @@ class CrmLead(models.Model):
     pe_presupuesto_total = fields.Float(string='Total', compute='_compute_pe_presupuesto_iva_total', store=True, digits=(16, 2))
     pe_presupuesto_revisado = fields.Boolean(string='Revisado', default=False)
     pe_presupuesto_autorizado = fields.Boolean(string='Autorizado', default=False)
+    #Estimaciones
+    estimaciones_fijas = fields.Boolean(string='Estimaciones Fijas', default=False)
 
     @api.depends('pe_presupuesto_subtotal')
     def _compute_pe_presupuesto_iva_total(self):

@@ -70,7 +70,7 @@ class requisitionMaterials(models.Model):
                 f'{html_escape(_('a'))} <b>{html_escape((new_stage and new_stage.name) or '-')}</b>.</p>')
 
         body = '<div>' + ''.join(parts) + '</div>'
-        self.message_post(body=Markup(body), message_type='comment', subtype_xmlid='mail.mt_note')
+        self._message_log(body=Markup(body))
 
 
     def _validar_motivo_lineas(self):
@@ -182,7 +182,7 @@ class requisitionMaterialsLine(models.Model):
     product_id = fields.Many2one(comodel_name='product.product', string='Material', change_default=True, ondelete='restrict')
     product_uom_id = fields.Many2one(related='product_id.uom_id', string='UdM')
     supplier_ids = fields.Many2many('res.partner', 'materials_supplier_rel', 'materials_id', 'supplier_id', string='Proveedor',  domain="[('is_supplier','=',True)]",)
-    motivo = fields.Char(string='Motivo', help='Qué motiva la necesidad de la adquisición.')
+    motivo = fields.Char(string='Justificación', help='Qué motiva la necesidad de la adquisición.')
 
     @api.model_create_multi
     def create(self, vals_list):
