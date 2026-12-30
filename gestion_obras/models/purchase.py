@@ -582,7 +582,7 @@ class PurchaseOrderLine(models.Model):
         """ El plan OBRA es obligatorio en compras (T0110). Un renglón de insumo administrativo de una orden SIN obra no tiene obra que asignar:
         su control es el Presupuesto Administrativo por departamento (T0139 fase 2). El resto de los renglones se valida como siempre. """
         admin = self.filtered(lambda l: not l.display_type and not l.order_id.project_id and l.product_id.presupuesto_administrativo)
-        return super(PurchaseOrderLineAdministrativa, self - admin)._validate_analytic_distribution()
+        return super(PurchaseOrderLine, self - admin)._validate_analytic_distribution()
 
     def _revalidar_admin(self, ordenes):
         # Odoo deja editar una orden confirmada: si es administrativa se vuelve a validar el saldo (fuga cerrada, dictamen fase 2)
