@@ -97,7 +97,8 @@ class GestionObraPresupuesto(models.Model):
                     total += subtotal
 
             # Contratos activos o finiquitados
-            contratos = self.env['gestion.obra.contrato'].sudo().search([('obra_id', '=', rec.obra_id.id), ('state', 'in', ('active', 'done'))])
+            # T0152: el contrato se liga por su obra (project_id); su obra_id es la cuenta analítica y nunca coincidía con el proyecto
+            contratos = self.env['gestion.obra.contrato'].sudo().search([('project_id', '=', rec.obra_id.id), ('state', 'in', ('active', 'done'))])
             total += sum(contratos.mapped('monto_contratado'))
             rec.monto_comprometido_oc = total
             rec.saldo_disponible_compras = (rec.monto_presupuesto_control - total)

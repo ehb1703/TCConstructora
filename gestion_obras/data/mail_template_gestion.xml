@@ -61,23 +61,20 @@
             <field name="model_id" ref="model_gestion_obra_contrato"/>
             <field name="email_from">Sistema &lt;no-reply@mi-empresa.com></field>
             <field name="email_to"></field>
-            <field name="subject">Expediente Incompleto - {{object.partner_id.name}}</field>
+            <field name="subject">Seguimiento documental</field>
             <field name="body_html" type="html">
-                <div style="font-family: Arial, sans-serif; font-size: 14px; color: #333;">
-                    <p>Estimado(a):</p>
-                    <p>Por medio del presente, me permito informarle que al realizar la revisión de la documentación proporcionada, hemos identificado que aún se encuentran pendientes algunos datos necesarios.
-                        Por lo anterior, agradeceríamos mucho su apoyo compartiéndonos la siguiente información:</p>
+                <!-- T0152: redacción institucional; la lista son los documentos requeridos del expediente que aún no tienen archivo -->
+                <div style="font-size: 14px; color: #333;">
+                    <p><b>Estimado <t t-out="object.partner_id.name or ''"/></b></p>
+                    <p>Tras revisar la documentación recibida, identificamos algunos elementos pendientes para completar su expediente, los cuales se detallan a continuación:</p>
                     <ul>
-                        <t t-foreach="object.expediente_digital" t-as="documento">
-                            <t t-if="not documento.generado">
-                                <li>
-                                    <t t-out="documento.docto_id.nombre_archivo"/>
-                                </li>
-                            </t>
+                        <t t-foreach="object.get_documentos_pendientes()" t-as="documento">
+                            <li><b><t t-out="documento.docto_id.nombre_archivo"/></b></li>
                         </t>
-                    </ul>                    
-                    <p>Agradecemos de antemano su atención y colaboración.
-                        Saludos cordiales.</p>
+                    </ul>
+                    <p>Agradecemos de antemano su atención y disposición para atender esta solicitud.</p>
+                    <br/>
+                    <p><b>Saludos cordiales.</b></p>
                 </div>
             </field>
         </record>

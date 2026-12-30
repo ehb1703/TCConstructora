@@ -1,11 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data>
+        <!-- T0152: layout propio del contrato (no toca web.external_layout de la empresa ni los demás reportes):
+             sin encabezado (logo, título, dirección); pie sin raya con el RFC a la izquierda y "n / m" a la derecha; la letra es la del
+             diseño de documentos de la empresa (clase o_company_<id>_layout), igual en cuerpo y pie. La altura la da su formato de papel. -->
+        <template id="report_contrato_layout">
+            <t t-if="not o" t-set="o" t-value="doc"/>
+            <t t-set="company" t-value="o.company_id.sudo() if o and o.company_id else res_company"/>
+            <div class="header"/>
+            <div t-attf-class="article o_report_layout_standard o_company_#{company.id}_layout"
+                 t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id" t-att-data-oe-lang="o and o.env.context.get('lang')">
+                <t t-out="0"/>
+            </div>
+            <div t-attf-class="footer o_company_#{company.id}_layout">
+                <div class="d-flex">
+                    <div class="flex-grow-1 text-start" t-out="company.vat or ''"/>
+                    <div t-if="report_type == 'pdf'" class="text-end"><span class="page"/> / <span class="topage"/></div>
+                </div>
+            </div>
+        </template>
+
         <template id="report_contrato_subcontrato_template">
             <t t-set="o" t-value="o.with_context(lang='es_MX')"/>
-            <t t-call="web.external_layout">
-                <div class="page" style="font-family: Arial, sans-serif; font-size: 11pt; text-align: justify;">
-                    <t t-set="representante" t-value="o.env['company.legal.representative'].search([('company_id','=',o.company_id.id)], limit=1)"/>
+            <t t-call="gestion_obras.report_contrato_layout">
+                <div class="page o_tc_contrato" style="text-align: justify;">
+                    <!-- T0152: tablas de firmas y de documentos sin rayas (los estilos de reporte de Odoo pintan bordes en tr/td) -->
+                    <style>
+                        .o_tc_contrato table, .o_tc_contrato tr, .o_tc_contrato td, .o_tc_contrato th { border: 0 !important; }
+                        .o_tc_contrato tr { page-break-inside: avoid; }
+                    </style>
+                    <!-- T0152: el representante legal se lee con sudo (solo lectura): quien imprime el contrato (Contratos, Dirección) no tiene acceso a ese catálogo -->
+                    <t t-set="representante" t-value="o.env['company.legal.representative'].sudo().search([('company_id','=',o.company_id.id)], limit=1)"/>
                     <t t-set="meses" t-value="{'January': 'Enero', 'February': 'Febrero', 'March': 'Marzo', 'April': 'Abril', 'May': 'Mayo', 'June': 'Junio', 'July': 'Julio', 'August': 'Agosto', 'September': 'Septiembre', 'October': 'Octubre', 'November': 'Noviembre', 'December': 'Diciembre'}"/>
                     <t t-set="mes_ingles" t-value="o.ffirma.strftime('%B') if o.ffirma else ''"/>
                     <t t-set="mes_espanol" t-value="meses.get(mes_ingles, mes_ingles)"/>
@@ -28,15 +53,15 @@
                         PRIMERA. OBJETO DEL CONTRATO.<br/><br/>
                         EL CONTRATISTA encomienda a EL SUBCONTRATISTA, quien acepta, la ejecución de los siguientes trabajos: <t t-esc="o.description.upper() if o.description else ''"/>, correspondientes a la obra ubicada en <t t-esc="o.project_id.street.upper() if o.project_id.street else ''"/> <t t-esc="o.project_id.col.upper() if o.project_id.col else ''"/> C.P. <t t-esc="o.project_id.zip if o.project_id.zip else ''"/>, conforme a los planos, especificaciones, catálogo de conceptos y demás documentos que se anexen al presente contrato.<br/><br/>
                         SEGUNDA. MONTO DEL CONTRATO.<br/><br/>
-                        Las partes acuerdan que el precio por los trabajos será de $<t t-esc="o.monto_contratado"/> ((<t t-esc="o.get_importe_en_letra(o.monto_contratado)"/>)), más el impuesto al valor agregado (IVA), cuando corresponda.<br/><br/>
-                        La modalidad de pago será por <t t-esc="o.modalidad"/>, de acuerdo con el presupuesto autorizado y los avances efectivamente ejecutados y aceptados.<br/><br/>
+                        Las partes acuerdan que el precio por los trabajos será de $<t t-esc="'{:,.2f}'.format(o.monto_contratado)"/> ((<t t-esc="o.get_importe_en_letra(o.monto_contratado)"/>)), más el impuesto al valor agregado (IVA), cuando corresponda.<br/><br/>
+                        La modalidad de pago será por <t t-esc="o.etiqueta('modalidad').upper()"/>, de acuerdo con el presupuesto autorizado y los avances efectivamente ejecutados y aceptados.<br/><br/>
                         TERCERA. FORMA DE PAGO.<br/><br/>
-                        EL CONTRATISTA pagará a EL SUBCONTRATISTA mediante <t t-esc="o.medio"/>, conforme a las estimaciones de obra presentadas y autorizadas.<br/><br/>
+                        EL CONTRATISTA pagará a EL SUBCONTRATISTA mediante <t t-esc="o.etiqueta('medio').upper()"/>, conforme a las estimaciones de obra presentadas y autorizadas.<br/><br/>
                         Los pagos se efectuarán dentro de los <t t-esc="o.diaspago"/> días naturales o hábiles siguientes a la aprobación de cada estimación y a la recepción de la documentación fiscal correspondiente.<br/><br/>
                         En su caso, las partes establecerán por escrito el anticipo, las amortizaciones, las retenciones y los requisitos para la liberación del pago final.<br/><br/>
-                        El Contratante retendrá el 5%(cinco por ciento) de cada cantidad reportada en las estimaciones de obra presentada. Este monto se acumulará y será reembolsado al finalizar la obra, previa supervisión y entrega de conformidad, garantizando que el trabajo este en condiciones adecuadas y sin vicios ocultos<br/><br/>
+                        <t t-if="o.retencion_fondo_garantia and o.porcentaje_retencion">El Contratante retendrá el <t t-esc="o.porcentaje_en_letra(o.porcentaje_retencion)"/> de cada cantidad reportada en las estimaciones de obra presentada. Este monto se acumulará y será reembolsado al finalizar la obra, previa supervisión y entrega de conformidad, garantizando que el trabajo este en condiciones adecuadas y sin vicios ocultos<br/><br/></t>
                         CUARTA. PLAZO DE EJECUCIÓN.<br/><br/>
-                        EL SUBCONTRATISTA se obliga a iniciar los trabajos el día <t t-esc="o.finicio.strftime('%d-%m-%Y')"/> y a concluirlos a más tardar el día <t t-esc="o.ffin.strftime('%d-%m-%Y')"/>, conforme al programa de obra acordado.<br/><br/>
+                        EL SUBCONTRATISTA se obliga a iniciar los trabajos el día <t t-esc="o.finicio.strftime('%d-%m-%Y') if o.finicio else '__________'"/> y a concluirlos a más tardar el día <t t-esc="o.ffin.strftime('%d-%m-%Y') if o.ffin else '__________'"/>, conforme al programa de obra acordado.<br/><br/>
                         Cualquier modificación al plazo deberá constar por escrito y estar autorizada por ambas partes.<br/><br/>
                         QUINTA. OBLIGACIONES DEL SUBCONTRATISTA.<br/><br/>
                         EL SUBCONTRATISTA se obliga a:<br/>
@@ -57,7 +82,7 @@
                         d) Realizar los pagos conforme a las condiciones establecidas en este contrato.<br/><br/>
                         e) Comunicar oportunamente los cambios de alcance, instrucciones y restricciones que afecten los trabajos.<br/><br/>
                         SÉPTIMA. MATERIALES, EQUIPO Y HERRAMIENTAS.<br/><br/>
-                        Las partes acuerdan que el suministro de materiales estará a cargo de <t t-esc="o.suministro"/>.<br/><br/>
+                        Las partes acuerdan que el suministro de materiales estará a cargo de <t t-esc="o.etiqueta('suministro').upper()"/>.<br/><br/>
                         La responsabilidad por la custodia, almacenamiento, uso y conservación de los materiales y equipos será de la parte que los tenga bajo su control, conforme a las condiciones acordadas y la legislación aplicable.<br/><br/>
                         OCTAVA. SEGURIDAD Y RESPONSABILIDAD POR DAÑOS.<br/><br/>
                         EL SUBCONTRATISTA deberá adoptar las medidas de seguridad necesarias para la ejecución de los trabajos y responderá por los daños que cause por actos u omisiones que le sean imputables, sin perjuicio de las responsabilidades que legalmente correspondan a cada parte.<br/><br/>
@@ -74,6 +99,7 @@
                         DÉCIMA SEGUNDA. PENAS CONVENCIONALES.<br/><br/>
                         En caso de retraso imputable a EL SUBCONTRATISTA, las partes acuerdan una pena convencional de <t t-esc="o.penalizacion"/>, conforme a la base de cálculo y los límites establecidos en el anexo correspondiente y siempre que resulte legalmente procedente.<br/>
                         No se aplicará por retrasos atribuibles a EL CONTRATISTA, causas justificadas aceptadas por escrito o supuestos legalmente excluidos.<br/><br/>
+                        <t t-if="o.porcentaje_descto_incumplimiento &gt; 0">Adicionalmente, en caso de incumplimiento imputable a EL SUBCONTRATISTA, EL CONTRATISTA podrá descontar el <t t-esc="o.porcentaje_en_letra(o.porcentaje_descto_incumplimiento)"/> del importe de cada estimación presentada.<br/><br/></t>
                         DÉCIMA TERCERA. SUSPENSIÓN Y TERMINACIÓN ANTICIPADA.<br/><br/>
                         El contrato podrá suspenderse o darse por terminado anticipadamente por acuerdo escrito de las partes o por incumplimiento de las obligaciones contractuales, previa notificación por escrito y otorgando, cuando corresponda, un plazo de <t t-esc="o.dias"/> días para subsanar el incumplimiento.<br/><br/>
                         En caso de terminación, las partes determinarán los trabajos efectivamente ejecutados, los materiales procedentes, los pagos pendientes y las responsabilidades correspondientes.<br/><br/>
@@ -89,10 +115,10 @@
                         EL SUBCONTRATISTA: <t t-esc="o.partner_id.street.upper() if o.partner_id.street else ''"/> <t t-esc="o.partner_id.street2.upper() if o.partner_id.street2 else ''"/> C.P. <t t-esc="o.partner_id.zip if o.partner_id.zip else ''"/> <t t-esc="o.partner_id.email"/>.<br/><br/>
                         Cualquier cambio deberá notificarse por escrito.<br/><br/>
                         DÉCIMA OCTAVA. LEGISLACIÓN Y JURISDICCIÓN.<br/><br/>
-                        Para la interpretación y cumplimiento del presente contrato, las partes se sujetarán a la legislación mexicana que resulte aplicable y a los tribunales competentes de <t t-esc="lfirma"/>, respetando las normas de competencia y jurisdicción que sean obligatorias.<br/><br/>
+                        Para la interpretación y cumplimiento del presente contrato, las partes se sujetarán a la legislación mexicana que resulte aplicable y a los tribunales competentes de <t t-esc="(o.lfirma or '').upper()"/>, respetando las normas de competencia y jurisdicción que sean obligatorias.<br/><br/>
                         DÉCIMA NOVENA. INTEGRIDAD DEL CONTRATO.<br/><br/>
                         El presente instrumento y sus anexos constituyen el acuerdo entre las partes respecto de su objeto. Cualquier modificación deberá formalizarse por escrito y estar firmada por ambas partes.<br/><br/>
-                        Leído que fue el presente contrato y enteradas las partes de su contenido y alcance legal, lo firman por duplicado en <t t-esc="lfirma"/>, a los <t t-esc="o.ffirma.strftime('%d') if o.ffirma else ''"/> días del mes de <t t-esc="mes_espanol"/> de <t t-esc="o.ffirma.strftime('%Y') if o.ffirma else ''"/>.<br/><br/>
+                        Leído que fue el presente contrato y enteradas las partes de su contenido y alcance legal, lo firman por duplicado en <t t-esc="(o.lfirma or '').upper()"/>, a los <t t-esc="o.ffirma.strftime('%d') if o.ffirma else ''"/> días del mes de <t t-esc="mes_espanol"/> de <t t-esc="o.ffirma.strftime('%Y') if o.ffirma else ''"/>.<br/><br/>
                     </p>
 
                     <table style="width: 100%; border: none; border-collapse: collapse;">
@@ -124,7 +150,8 @@
                             </td>
                         </tr>
                     </table>
-                    <br/><br/>
+                    <!-- T0152: ANEXOS y la documentación del contratista empiezan en hoja nueva para no quedar truncos -->
+                    <div style="page-break-before: always;">
                     <p style="text-align: center;">ANEXOS</p>
                     <br/><br/>
                     <p style="text-align: justify;">
@@ -139,7 +166,7 @@
                     <br/>
                     <br/><br/>
                     <p style="text-align: center;">DOCUMENTACION A PRESENTAR POR PARTE DEL CONTRATISTA</p>
-                    <table style="width: 100%; border: none; border-collapse: none;">
+                    <table style="width: 100%; border: none; border-collapse: collapse;">
                         <t t-foreach="o.partner_id.expediente_digital" t-as="exp">
                             <tr>
                                 <td style="border: none; padding: 5px; text-align: justify;"><t t-esc="exp.docto_id.nombre_archivo"/></td>
@@ -151,7 +178,7 @@
                             </tr>
                         </t>
                     </table>
-                    <br/>
+                    </div>
                 </div>
             </t>
         </template>

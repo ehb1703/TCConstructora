@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión Presupuestal',
-    'version': '18.0.1.5.0',
+    'version': '18.0.1.6.0',
     'summary': 'Contratos y subcontratos de obra con candado de expediente digital',
     'sequence': 165,
     'description': """
@@ -39,6 +39,7 @@ Submódulos de esta versión:
         'report/gestion_report.xml',
         'report/report_contract_template.xml',
         'wizard/preoperative_transfer_wizard_views.xml',
+        'wizard/contrato_motivo_wizard_views.xml',   # T0152
         # T0135 Consolidación de Compras y Requisiciones
         'views/consolidacion_requisicion_views.xml',
         'views/consolidacion_compras_views.xml',

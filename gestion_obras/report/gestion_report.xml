@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     
+    <!-- T0152: formato de papel propio del contrato (no cambia el de la empresa ni los demás reportes). Copia el de Grupo Constructor TC
+         (US Letter: superior 52, inferior 32, laterales 0, dpi 90) con el pie 1 cm más bajo (inferior 32 - 10 = 22 mm) y sin espacio de
+         encabezado, porque el contrato ya no lleva encabezado. -->
+    <record id="paperformat_contrato_subcontrato" model="report.paperformat">
+        <field name="name">Contrato de subcontrato (Carta, sin encabezado)</field>
+        <field name="format">Letter</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">15</field>
+        <field name="margin_bottom">22</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
     <record id="action_report_contrato_template" model="ir.actions.report">
         <field name="name">Contratos y subcontratos</field>
         <field name="model">gestion.obra.contrato</field>
@@ -10,6 +26,7 @@
         <field name="print_report_name">'Contrato - %s' % (object.name)</field>
         <field name="binding_model_id" ref="model_gestion_obra_contrato"/>
         <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_contrato_subcontrato"/>
     </record>
 
 </odoo>

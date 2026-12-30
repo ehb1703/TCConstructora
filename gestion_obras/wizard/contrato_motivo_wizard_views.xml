@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- T0152: motivo obligatorio para Cancelar o Regresar a borrador un contrato -->
+    <record id="view_gestion_obra_contrato_motivo_wizard_form" model="ir.ui.view">
+        <field name="name">gestion.obra.contrato.motivo.wizard.form</field>
+        <field name="model">gestion.obra.contrato.motivo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Motivo">
+                <div class="alert alert-warning" role="alert" invisible="estado_actual != 'active'">
+                    El contrato está <b>Activo / Firmado</b>: al continuar pierde el Vo.Bo. de Dirección y su monto deja de contar como
+                    comprometido en el presupuesto de la obra. Para reactivarlo hay que solicitar y otorgar de nuevo el Vo.Bo.
+                </div>
+                <group>
+                    <field name="contrato_id" options="{'no_open': True}"/>
+                    <field name="estado_actual"/>
+                    <field name="destino"/>
+                    <field name="motivo" placeholder="Explique por qué se cancela o se regresa a borrador el contrato…"/>
+                </group>
+                <footer>
+                    <button name="action_confirmar" string="Confirmar" type="object" class="btn-primary"/>
+                    <button string="Descartar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

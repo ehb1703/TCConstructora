@@ -51,9 +51,11 @@
                     <button name="action_activar_contrato" string="Otorgar Vo.Bo. (Activar Contrato)" type="object" class="oe_highlight" invisible="state != 'in_approval'"
                         groups="gestion_obras.group_tc_director_operativo"/>
                     <button name="action_finiquitar" string="Finiquitar" type="object" invisible="state != 'active'"/>
-                    <button name="action_cancelar" string="Cancelar" type="object" invisible="state not in ('draft', 'in_approval')"/>
-                    <button name="action_borrador" string="Regresar a Borrador" type="object" invisible="state != 'cancel'"/>
                     <button name="imprimir_contrato" string="Imprimir Contrato" type="object" invisible="state != 'active'"/>
+                    <button name="action_borrador" string="Regresar a borrador" type="object" invisible="state not in ('in_approval', 'active', 'cancel')"
+                        groups="gestion_obras.group_tc_contracts_manager"/>
+                    <button name="action_cancelar" string="Cancelar" type="object" invisible="state not in ('draft', 'in_approval', 'active')"
+                        groups="gestion_obras.group_tc_contracts_manager"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_approval,active,done"/>
                 </header>
                 <sheet>
@@ -84,6 +86,7 @@
                             <field name="obra_id" readonly="1" options="{'no_open':True, 'no_create':True, 'no_edit':True}"/>
                             <field name="monto_anticipo" force_save="1"/>
                             <field name="porcentaje_retencion" invisible="not retencion_fondo_garantia" readonly="state not in ('draft', 'in_approval')"/>
+                            <field name="porcentaje_descto_incumplimiento" readonly="state not in ('draft', 'in_approval')"/>
                             <field name="modalidad"/>
                             <field name="medio"/>
                         </group>
